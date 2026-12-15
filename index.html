@@ -65,7 +65,7 @@
       border: 1px solid rgba(148, 163, 184, 0.35);
       color: #f8fafc;
       backdrop-filter: blur(6px);
-      transition: opacity 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
       display: flex;
       align-items: center;
       gap: 5px;
@@ -213,25 +213,13 @@
     <div class="flex items-center gap-1.5 pointer-events-auto min-w-0">
       <div class="glass-panel px-2.5 py-1.5 rounded-lg flex items-center gap-2 shrink-0">
         <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
-        <div>
-          <h1 class="text-xs sm:text-sm font-bold tracking-wide text-slate-100 leading-tight whitespace-nowrap">源氏物語 3D家系図</h1>
-          <p class="text-[10px] text-slate-400 leading-tight hidden 2xl:block">縦軸: 4世代 / 水平面: 6派閥</p>
-        </div>
+        <h1 class="text-xs sm:text-sm font-bold tracking-wide text-slate-100 leading-tight whitespace-nowrap">源氏物語 3D家系図</h1>
       </div>
       <!-- Beginner vs Full cast switch -->
-      <div class="glass-panel p-0.5 rounded-lg flex items-center gap-0.5 shrink-0" role="group" aria-label="表示人数レベル">
-        <button id="cast-beginner-btn" type="button" class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold bg-sky-500/25 text-sky-100 border border-sky-400/60 transition whitespace-nowrap" title="物語の骨格となる超主要13名に絞って表示">入門13名</button>
-        <button id="cast-all-btn" type="button" class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white transition whitespace-nowrap" title="全35名を表示">全体35名</button>
+      <div class="glass-panel p-0.5 rounded-lg flex items-center gap-0.5 shrink-0" role="group" aria-label="表示人数">
+        <button id="cast-beginner-btn" type="button" class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold bg-sky-500/25 text-sky-100 border border-sky-400/60 transition whitespace-nowrap">入門13名</button>
+        <button id="cast-all-btn" type="button" class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white transition whitespace-nowrap">全体35名</button>
       </div>
-      <!-- Quick dock shortcuts on desktop -->
-      <button id="toggle-tour-btn" type="button" class="hidden md:flex glass-panel px-2 py-1.5 rounded-lg text-xs font-semibold text-amber-200 border-amber-400/40 hover:border-amber-300 hover:bg-amber-950/40 transition items-center gap-1 whitespace-nowrap" title="初学者向け6ステップ解説ツアー">
-        <i data-lucide="book-open" class="w-3.5 h-3.5 text-amber-400"></i>
-        <span>ガイド</span>
-      </button>
-      <button id="toggle-trivia-btn" type="button" class="hidden md:flex glass-panel px-2 py-1.5 rounded-lg text-xs font-semibold text-fuchsia-200 border-fuchsia-400/40 hover:border-fuchsia-300 hover:bg-fuchsia-950/40 transition items-center gap-1 whitespace-nowrap" title="どうでもいい源氏物語雑学">
-        <i data-lucide="message-square-quote" class="w-3.5 h-3.5 text-fuchsia-300"></i>
-        <span>雑学</span>
-      </button>
     </div>
 
     <!-- Camera Presets + Right Dock Toggle -->
@@ -279,7 +267,7 @@
     <div id="control-sidebar" class="p-3.5 space-y-4 overflow-y-auto custom-scroll flex-1">
       <!-- Character Search -->
       <div>
-        <label for="char-search" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">人物検索・ジャンプ</label>
+        <label for="char-search" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">人物検索</label>
         <div class="relative">
           <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
           <input id="char-search" type="text" placeholder="例: 光源氏、藤壺、薫、浮舟..." class="w-full bg-slate-900/90 border border-slate-700 rounded-lg pl-8 pr-7 py-2 md:py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-400" autocomplete="off" />
@@ -292,7 +280,7 @@
 
       <!-- Story Arc Filter -->
       <div>
-        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">部のフィルタ</div>
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">部で絞る</div>
         <div class="grid grid-cols-4 gap-1 bg-slate-900/80 p-1 rounded-lg border border-slate-800">
           <button type="button" data-arc="all" class="arc-btn active py-1.5 md:py-1 rounded text-[11px] text-slate-300 hover:text-white transition">全体</button>
           <button type="button" data-arc="1" class="arc-btn py-1.5 md:py-1 rounded text-[11px] text-slate-300 hover:text-white transition">第一部</button>
@@ -304,7 +292,7 @@
       <!-- Chapter (54帖) Selector -->
       <div>
         <div class="flex items-center justify-between mb-1.5">
-          <label for="chapter-select" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">帖ごとの選択（全54帖）</label>
+          <label for="chapter-select" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">帖で絞る（全54帖）</label>
           <button id="clear-chapter-btn" type="button" class="hidden text-[10.5px] text-sky-400 hover:text-sky-300">解除</button>
         </div>
         <div class="flex items-center gap-1">
@@ -343,7 +331,7 @@
 
       <!-- Relationship Type Toggles -->
       <div>
-        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">関係線の表示（色＋線種）</div>
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">関係線</div>
         <div class="space-y-1.5">
           <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-slate-900/50 hover:bg-slate-800/70 cursor-pointer transition">
             <span class="flex items-center gap-2 text-xs text-slate-200">
@@ -379,7 +367,7 @@
       <!-- House Legend -->
       <div>
         <div class="flex items-center justify-between mb-1.5">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">家系・派閥（クリックで強調）</span>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">家系・派閥</span>
           <button id="clear-house-btn" type="button" class="hidden text-[10.5px] text-sky-400 hover:text-sky-300">解除</button>
         </div>
         <div id="house-legend" class="grid grid-cols-1 gap-1"></div>
@@ -388,7 +376,7 @@
       <!-- Display Options -->
       <div class="pt-1 border-t border-slate-800 space-y-1.5">
         <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer py-0.5">
-          <span>世代プレート（高さガイド）</span>
+          <span>世代プレート</span>
           <input id="toggle-planes" type="checkbox" checked class="accent-sky-400 cursor-pointer" />
         </label>
         <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer py-0.5">
@@ -434,10 +422,7 @@
         <button id="trivia-jump-btn" type="button" class="hidden px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-sky-300 border border-slate-700 transition">関連人物へ</button>
         <button id="trivia-next-btn" type="button" class="ml-auto px-3 py-1.5 rounded-lg bg-fuchsia-500/25 hover:bg-fuchsia-500/40 text-xs font-semibold text-fuchsia-100 border border-fuchsia-400/40 transition">次の雑学へ</button>
       </div>
-      <div class="pt-2 border-t border-slate-800">
-        <div class="text-[10.5px] font-semibold text-slate-400 mb-1.5">雑学インデックス</div>
-        <div id="trivia-index-list" class="space-y-1"></div>
-      </div>
+
     </section>
 
     <!-- Tab 4: Character Detail Panel -->
@@ -473,27 +458,14 @@
       </div>
     </section>
 
-    <!-- Dock Footer stats -->
-    <div class="px-3.5 py-2 border-t border-slate-800 bg-slate-950/60 flex items-center justify-between text-[11px] text-slate-400 shrink-0">
-      <span id="visible-stats">人物 13名 / 関係 19本</span>
-      <span class="text-slate-500">CUD配色対応</span>
-    </div>
+
   </aside>
 
-  <!-- Desktop Bottom-Left Control Hint + Active Filter Badge -->
-  <div class="fixed bottom-3 left-3 z-10 hidden md:flex items-center gap-2 pointer-events-none">
-    <div class="glass-panel px-3 py-1.5 rounded-lg text-[11px] text-slate-300 pointer-events-auto flex items-center gap-3">
-      <span><strong class="text-slate-100">左ドラッグ</strong> 360°回転</span>
-      <span class="text-slate-600">|</span>
-      <span><strong class="text-slate-100">ホイール</strong> 拡大縮小</span>
-      <span class="text-slate-600">|</span>
-      <span><strong class="text-slate-100">右ドラッグ</strong> 平行移動</span>
-      <span class="text-slate-600">|</span>
-      <span><strong class="text-slate-100">人物クリック</strong> 関係抽出</span>
-    </div>
+  <!-- Active Filter Badge (only shown when a filter/selection is active) -->
+  <div class="fixed bottom-3 left-3 z-10 hidden md:flex items-center pointer-events-none">
     <div id="active-filter-badge" class="hidden glass-panel px-3 py-1.5 rounded-lg text-[11px] text-sky-300 pointer-events-auto flex items-center gap-2">
       <span id="active-filter-text"></span>
-      <button id="clear-focus-btn" type="button" class="text-slate-300 hover:text-white underline">全体に戻す</button>
+      <button id="clear-focus-btn" type="button" class="text-slate-300 hover:text-white underline">解除</button>
     </div>
   </div>
 
@@ -1488,7 +1460,7 @@
           return BEGINNER_IDS.has(charId);
         }
 
-        // 1. Update Nodes
+        // 1. Update Nodes (completely hide excluded labels & non-selected filtered nodes)
         nodeObjects.forEach((obj, id) => {
           const c = obj.data;
           const inArc = state.activeArc === 'all' || c.parts.includes(Number(state.activeArc));
@@ -1496,22 +1468,32 @@
           const inChap = isInChapter(id);
           const inCast = isInCast(id);
 
-          let highlighted = inArc && inHouse && inChap && inCast;
+          let baseVisible = inArc && inHouse && inChap && inCast;
+          let highlighted = baseVisible;
+
           if (tourSet) {
             highlighted = tourSet.has(id);
+            baseVisible = highlighted;
           } else if (state.focusSecretMode) {
             highlighted = SECRET_NODES.has(id);
+            baseVisible = highlighted;
           } else if (neighbors) {
             highlighted = neighbors.has(id);
+            baseVisible = true; // keep faint 3D context only when inspecting a character
           }
 
           const isSelected = state.selectedId === id;
-          obj.sphereMat.opacity = highlighted ? 1.0 : 0.11;
-          obj.ringMat.opacity = highlighted ? (c.major ? 0.65 : 0.35) : 0.04;
+          obj.group.visible = baseVisible;
+          obj.labelVisible = highlighted;
+          obj.sphereMat.opacity = highlighted ? 1.0 : 0.10;
+          obj.ringMat.opacity = highlighted ? (c.major ? 0.65 : 0.35) : 0.03;
           obj.selMat.opacity = isSelected ? 0.95 : 0;
 
           obj.labelEl.classList.toggle('selected', isSelected);
-          obj.labelEl.classList.toggle('dimmed', !highlighted);
+          obj.labelEl.classList.remove('dimmed');
+          if (!highlighted || !state.showLabels) {
+            obj.labelEl.style.display = 'none';
+          }
 
           if (highlighted) visibleNodeCount++;
         });
@@ -1557,9 +1539,13 @@
           if (eo.arrow) eo.arrow.visible = visible;
           if (eo.pulse) eo.pulse.visible = visible && emphasized;
 
-          if (visible) {
-            const hasFilter = Boolean(tourSet || state.selectedId || state.activeHouse || state.focusSecretMode || activeChapterObj || state.beginnerMode);
-            const dimFactor = hasFilter && !emphasized ? 0.06 : 1.0;
+          const hardFilter = Boolean(tourSet || state.focusSecretMode || activeChapterObj || state.beginnerMode || state.activeHouse);
+          if (hardFilter && !emphasized && !state.selectedId) {
+            eo.line.visible = false;
+            if (eo.arrow) eo.arrow.visible = false;
+            if (eo.pulse) eo.pulse.visible = false;
+          } else if (visible) {
+            const dimFactor = state.selectedId && !emphasized ? 0.06 : 1.0;
             const baseOpacity = e.type === 'secret' ? 0.95 : (e.type === 'adoptive' ? 0.68 : 0.72);
             eo.material.opacity = baseOpacity * dimFactor;
             if (eo.arrow) eo.arrow.material.opacity = 0.85 * dimFactor;
@@ -1576,7 +1562,6 @@
         });
 
         // 4. Stats & active filter indicator
-        document.getElementById('visible-stats').textContent = `表示中: 人物 ${visibleNodeCount}名 / 関係 ${visibleEdgeCount}本`;
 
         const badge = document.getElementById('active-filter-badge');
         const badgeText = document.getElementById('active-filter-text');
@@ -2073,12 +2058,16 @@
 
         renderer.render(scene, camera);
 
-        // Project 3D positions to crisp HTML labels
+        // Project 3D positions to crisp HTML labels (strictly hide excluded labels)
         if (state.showLabels) {
           const w = window.innerWidth;
           const h = window.innerHeight;
 
           nodeObjects.forEach(obj => {
+            if (!obj.labelVisible || !obj.group.visible) {
+              if (obj.labelEl.style.display !== 'none') obj.labelEl.style.display = 'none';
+              return;
+            }
             projVec.copy(obj.group.position);
             projVec.y += obj.radius + 0.52;
             projVec.project(camera);
@@ -2138,7 +2127,6 @@
       // Beginner Cast Level Switch & 6-Step Story Tour Wiring
       const castBeginnerBtn = document.getElementById('cast-beginner-btn');
       const castAllBtn = document.getElementById('cast-all-btn');
-      const toggleTourBtn = document.getElementById('toggle-tour-btn');
       const tourCard = document.getElementById('tour-card');
       const closeTourBtn = document.getElementById('close-tour-btn');
       const tourStepBadge = document.getElementById('tour-step-badge');
@@ -2228,14 +2216,7 @@
         updateVisibility();
       }
 
-      toggleTourBtn.addEventListener('click', () => {
-        if (state.dockOpen && state.dockTab === 'tour') {
-          state.dockOpen = false;
-          syncDockUI();
-        } else {
-          setDockTab('tour', true);
-        }
-      });
+
 
       closeTourBtn.addEventListener('click', () => {
         state.tourStep = 0;
@@ -2271,12 +2252,9 @@
       const triviaNextBtn = document.getElementById('trivia-next-btn');
       const triviaJumpBtn = document.getElementById('trivia-jump-btn');
       const triviaCloseBtn = document.getElementById('trivia-close-btn');
-      const toggleTriviaBtn = document.getElementById('toggle-trivia-btn');
 
       let triviaIdx = 0;
       let triviaOpen = true;
-
-      const triviaIndexList = document.getElementById('trivia-index-list');
 
       function renderTrivia() {
         const item = TRIVIA_LIST[triviaIdx];
@@ -2288,20 +2266,6 @@
         } else {
           triviaJumpBtn.classList.add('hidden');
         }
-        triviaIndexList.innerHTML = '';
-        TRIVIA_LIST.forEach((t, i) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = i === triviaIdx
-            ? 'w-full text-left px-2.5 py-1.5 rounded-lg bg-fuchsia-500/20 border border-fuchsia-400/40 text-[11px] text-fuchsia-100 truncate'
-            : 'w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-900/60 hover:bg-slate-800 border border-transparent text-[11px] text-slate-400 hover:text-slate-200 truncate transition';
-          btn.textContent = `${i + 1}. ${t.text}`;
-          btn.addEventListener('click', () => {
-            triviaIdx = i;
-            renderTrivia();
-          });
-          triviaIndexList.appendChild(btn);
-        });
       }
 
       triviaNextBtn.addEventListener('click', () => {
@@ -2324,14 +2288,7 @@
         setDockTab('filter', true);
       });
 
-      toggleTriviaBtn.addEventListener('click', () => {
-        if (state.dockOpen && state.dockTab === 'trivia') {
-          triviaIdx = (triviaIdx + 1) % TRIVIA_LIST.length;
-          renderTrivia();
-        } else {
-          setDockTab('trivia', true);
-        }
-      });
+
 
       renderTrivia();
 
@@ -2339,7 +2296,25 @@
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
         window.lucide.createIcons();
       }
+      function refreshOverlayLabels() {
+        nodeObjects.forEach(obj => {
+          if (!state.showLabels || !obj.labelVisible || !obj.group.visible) {
+            obj.labelEl.style.display = 'none';
+          }
+        });
+        edgeObjects.forEach(eo => {
+          if (!eo.line.visible || eo.edgeLabelEl.classList.contains('hidden')) {
+            eo.edgeLabelEl.style.display = 'none';
+          }
+        });
+        if (!state.showPlanes) {
+          genLabelElements.forEach(g => { g.el.style.display = 'none'; });
+        }
+      }
+
+      setInterval(refreshOverlayLabels, 250);
       updateVisibility();
+      refreshOverlayLabels();
       animate();
     })();
   </script>
