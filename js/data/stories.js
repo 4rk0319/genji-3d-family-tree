@@ -5,28 +5,28 @@ export const TOUR_STEPS = [
     badge: '導入',
     title: '源氏物語の時代構成',
     body: '『源氏物語』は「光源氏を中心とする前半」と「孫世代・薫と匂宮の宇治十帖（後半）」の二部構成で展開します。初期表示は主要な13名に絞っています。「次へ」で物語の要所を順にたどれます。',
-    tip: '見方のコツ：上が親世代、下が子世代・孫世代。紅紫の破線は物語を動かす「秘密の恋（密通）」です。',
+    tip: '見方のコツ：縦＝世代、横＝家系（左大臣・藤壺・光源氏・皇室・右大臣・宇治）、奥行き＝時代。赤の破線が「密通」です。',
     nodes: null,
     edgesMode: 'default',
-    camera: { target: [0, 0.5, 1.5], radius: 44, theta: 0.52, phi: 1.12 }
+    camera: { target: [0, 0, 0.5], radius: 46, theta: 0.42, phi: 1.15 }
   },
   {
     badge: 'STEP 1 / 6',
     title: '光源氏の誕生と「禁断の恋」',
     body: '帝（桐壺帝）の皇子として生まれた光源氏は、亡き母にそっくりな義母・藤壺と密通します。生まれた皇子（冷泉帝）は、表向き「桐壺帝の子」として育てられ、これが物語最大の秘密になります。',
-    tip: '注目：桐壺帝→冷泉帝のグレー点線（表向きの父）と、光源氏→冷泉帝のピンク点線（実父）を見比べてみてください。',
+    tip: '注目：桐壺帝→冷泉帝の灰色の点線（表向きの父）と、光源氏→冷泉帝の赤い破線（実父）を見比べてみてください。',
     nodes: ['kiritsubo_tei', 'kiritsubo_koi', 'fujitsubo', 'genji', 'reizei'],
     edgesMode: 'tour',
-    camera: { target: [-2.5, 5.5, -4.5], radius: 26, theta: 0.35, phi: 1.25 }
+    camera: { target: [0.5, 4.5, -5.0], radius: 28, theta: 0.25, phi: 1.22 }
   },
   {
     badge: 'STEP 2 / 6',
     title: '理想の妻・紫の上とライバル頭中将',
     body: '最初の正妻・葵の上を早くに亡くした光源氏は、藤壺の姪である少女・紫の上を引き取り、最愛の妻へと育てます。一方、葵の上の兄・頭中将は生涯の親友かつライバルで、子ども世代まで縁が続きます。',
-    tip: '注目：紫の上は藤壺の姪（ピンク系）。源氏が藤壺の面影を追い求めたことが色分けからも分かります。',
+    tip: '注目：紫の上は藤壺と同じ列（紫）に並んでいます。源氏が藤壺の面影を追い求めたことが配置からも分かります。',
     nodes: ['genji', 'murasaki', 'fujitsubo', 'aoi', 'to_no_chujo', 'yugiri'],
     edgesMode: 'tour',
-    camera: { target: [-6.5, 3.5, 1.5], radius: 26, theta: -0.35, phi: 1.18 }
+    camera: { target: [-6.5, 4.5, -2.5], radius: 28, theta: -0.25, phi: 1.20 }
   },
   {
     badge: 'STEP 3 / 6',
@@ -35,7 +35,7 @@ export const TOUR_STEPS = [
     tip: '注目：実母（明石の君）と養母（紫の上）の2本の線が明石の中宮へつながり、次の皇子・匂宮へと続きます。',
     nodes: ['genji', 'murasaki', 'akashi_kimi', 'akashi_chugu', 'kinjo', 'niou'],
     edgesMode: 'tour',
-    camera: { target: [4.0, -0.5, 2.0], radius: 28, theta: 0.75, phi: 1.15 }
+    camera: { target: [2.5, -0.5, 2.0], radius: 30, theta: 0.45, phi: 1.18 }
   },
   {
     badge: 'STEP 4 / 6',
@@ -44,16 +44,16 @@ export const TOUR_STEPS = [
     tip: '注目：親〜光源氏世代→子世代（藤壺×光源氏→冷泉帝）の密通と同じ構造が、子世代→孫世代（女三の宮×柏木→薫）で反復されます。',
     nodes: ['suzaku', 'genji', 'onna_san', 'kashiwagi', 'to_no_chujo', 'kaoru'],
     edgesMode: 'tour',
-    camera: { target: [-1.5, -1.5, 0.5], radius: 28, theta: 0.25, phi: 1.28 }
+    camera: { target: [-1.0, -1.5, 0.5], radius: 32, theta: 0.20, phi: 1.25 }
   },
   {
     badge: 'STEP 5 / 6',
     title: '光源氏の退場と、二人の次世代',
     body: '最愛の紫の上を失った光源氏は物語から退場します。ここから第3部へ移り、出生の秘密に悩む真面目な「薫」と、光源氏の孫で恋多き皇子「匂宮」の2人が主役になります。',
-    tip: '注目：最下層（孫世代）にいる薫と匂宮の2人。全く対照的な性格の親友かつ恋敵です。',
+    tip: '注目：最下層（孫世代）の手前側にいる薫と匂宮の2人。全く対照的な性格の親友かつ恋敵です。',
     nodes: ['genji', 'murasaki', 'akashi_chugu', 'onna_san', 'kashiwagi', 'kaoru', 'niou'],
     edgesMode: 'tour',
-    camera: { target: [2.0, -5.0, 3.0], radius: 29, theta: 0.45, phi: 1.22 }
+    camera: { target: [1.5, -4.5, 3.0], radius: 32, theta: 0.35, phi: 1.20 }
   },
   {
     badge: 'STEP 6 / 6',
@@ -62,7 +62,7 @@ export const TOUR_STEPS = [
     tip: 'ツアー完了！「全体35名」に切り替えたり、「操作」タブの「54帖スライダー」を動かして自由に探索してみてください。',
     nodes: ['hachinomiya', 'oigimi', 'nakanokimi', 'ukifune', 'kaoru', 'niou'],
     edgesMode: 'tour',
-    camera: { target: [5.5, -3.0, 10.5], radius: 31, theta: 0.35, phi: 1.15 }
+    camera: { target: [12.0, -4.5, 8.5], radius: 28, theta: 0.25, phi: 1.18 }
   }
 ];
 

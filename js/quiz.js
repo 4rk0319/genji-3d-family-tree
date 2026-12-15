@@ -233,7 +233,7 @@ import { EDGES } from './data/edges.js';
         return {
           id,
           label: c ? `${c.name}（${GEN_SHORT_NAMES[c.gen]}）` : id,
-          houseColor: c ? HOUSES[c.house].color : '#78716c',
+          houseColor: c ? HOUSES[c.house].color : '#737373',
           isCorrect: id === q.answerId
         };
       });
@@ -271,8 +271,8 @@ import { EDGES } from './data/edges.js';
     document.querySelectorAll('.quiz-mode-btn').forEach(btn => {
       const active = btn.dataset.mode === selectedMode;
       btn.className = active
-        ? 'quiz-mode-btn text-left p-3.5 rounded-lg bg-[#eef2f7] border border-[#162a45] transition'
-        : 'quiz-mode-btn text-left p-3.5 rounded-lg bg-[#fffdf9] border border-[#d6cfc0] hover:border-[#a89f8d] transition';
+        ? 'quiz-mode-btn text-left p-3.5 rounded bg-[#f5f5f5] border-2 border-[#111111] transition'
+        : 'quiz-mode-btn text-left p-3.5 rounded bg-white border border-[#d4d4d4] hover:border-[#737373] transition';
     });
   }
 
@@ -280,8 +280,8 @@ import { EDGES } from './data/edges.js';
     document.querySelectorAll('.quiz-count-btn').forEach(btn => {
       const active = Number(btn.dataset.count) === selectedCount;
       btn.className = active
-        ? 'quiz-count-btn px-3 py-1 rounded text-xs font-semibold bg-[#162a45] text-[#faf8f4]'
-        : 'quiz-count-btn px-3 py-1 rounded text-xs font-medium text-stone-600 hover:text-stone-950';
+        ? 'quiz-count-btn px-3 py-1 rounded text-xs font-semibold bg-[#111111] text-white'
+        : 'quiz-count-btn px-3 py-1 rounded text-xs font-medium text-neutral-600 hover:text-black';
     });
   }
 
@@ -328,12 +328,12 @@ import { EDGES } from './data/edges.js';
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.dataset.idx = String(idx);
-      btn.className = 'w-full text-left px-4 py-3 rounded-lg bg-[#fffdf9] hover:bg-stone-100 border border-[#d6cfc0] hover:border-[#162a45] transition flex items-center justify-between gap-3';
+      btn.className = 'w-full text-left px-4 py-3 rounded bg-white hover:bg-neutral-100 border border-[#d4d4d4] hover:border-[#111111] transition flex items-center justify-between gap-3';
       btn.innerHTML = `
         <span class="flex items-center gap-2.5 min-w-0">
-          <span class="w-5 h-5 rounded bg-[#ebe5d8] text-[11px] font-bold text-stone-700 flex items-center justify-center shrink-0 tabular-nums">${idx + 1}</span>
+          <span class="w-5 h-5 rounded bg-[#e5e5e5] text-[11px] font-bold text-neutral-700 flex items-center justify-center shrink-0 tabular-nums">${idx + 1}</span>
           ${choice.houseColor ? `<span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:${choice.houseColor}"></span>` : ''}
-          <span class="text-sm font-medium text-stone-900">${choice.label}</span>
+          <span class="text-sm font-medium text-neutral-900">${choice.label}</span>
         </span>
         <span class="choice-status hidden items-center gap-1 text-xs font-bold shrink-0"></span>
       `;
@@ -361,7 +361,7 @@ import { EDGES } from './data/edges.js';
 
     qScoreText.textContent = `正答 ${score} 問`;
 
-    // CUD 3-element feedback on washi surface: color/contrast + icon + explicit text label
+    // CUD 3-element feedback: blue solid vs yellow/orange dashed + icon + explicit text
     Array.from(qChoices.children).forEach((btn, idx) => {
       btn.disabled = true;
       const c = q.choices[idx];
@@ -370,24 +370,24 @@ import { EDGES } from './data/edges.js';
       statusEl.classList.add('flex');
 
       if (c.isCorrect) {
-        btn.className = 'w-full text-left px-4 py-3 rounded-lg bg-[#e0f2fe] border-2 border-[#005a9c] transition flex items-center justify-between gap-3';
-        statusEl.innerHTML = '<i data-lucide="check-circle-2" class="w-4 h-4 text-[#005a9c]"></i><span class="text-[#162a45]">正解</span>';
+        btn.className = 'w-full text-left px-4 py-3 rounded bg-blue-50 border-2 border-[#0066ff] transition flex items-center justify-between gap-3';
+        statusEl.innerHTML = '<i data-lucide="check-circle-2" class="w-4 h-4 text-[#0066ff]"></i><span class="text-[#0066ff]">正解</span>';
       } else if (idx === chosenIdx) {
-        btn.className = 'w-full text-left px-4 py-3 rounded-lg bg-[#fef3c7] border-2 border-dashed border-[#b45309] transition flex items-center justify-between gap-3';
-        statusEl.innerHTML = '<i data-lucide="x-circle" class="w-4 h-4 text-[#b45309]"></i><span class="text-[#78350f]">不正解</span>';
+        btn.className = 'w-full text-left px-4 py-3 rounded bg-yellow-50 border-2 border-dashed border-[#e69900] transition flex items-center justify-between gap-3';
+        statusEl.innerHTML = '<i data-lucide="x-circle" class="w-4 h-4 text-[#e67e00]"></i><span class="text-neutral-900">不正解</span>';
       } else {
-        btn.className = 'w-full text-left px-4 py-3 rounded-lg bg-[#faf8f4] border border-[#e5dfd3] opacity-55 flex items-center justify-between gap-3';
+        btn.className = 'w-full text-left px-4 py-3 rounded bg-[#f5f5f5] border border-[#e5e5e5] opacity-55 flex items-center justify-between gap-3';
         statusEl.classList.add('hidden');
       }
     });
 
     qFeedback.classList.remove('hidden');
     if (isRight) {
-      qFeedback.className = 'rounded-lg p-4 space-y-3 bg-[#eef6fb] border border-[#005a9c]/50';
-      qFeedbackBadge.innerHTML = '<i data-lucide="check-circle-2" class="w-4 h-4 text-[#005a9c]"></i><span class="text-[#162a45]">正解</span>';
+      qFeedback.className = 'rounded p-4 space-y-3 bg-blue-50 border border-[#0066ff]';
+      qFeedbackBadge.innerHTML = '<i data-lucide="check-circle-2" class="w-4 h-4 text-[#0066ff]"></i><span class="text-[#0066ff]">正解</span>';
     } else {
-      qFeedback.className = 'rounded-lg p-4 space-y-3 bg-[#fef7e6] border border-dashed border-[#b45309]/70';
-      qFeedbackBadge.innerHTML = '<i data-lucide="x-circle" class="w-4 h-4 text-[#b45309]"></i><span class="text-[#78350f]">不正解</span>';
+      qFeedback.className = 'rounded p-4 space-y-3 bg-yellow-50 border border-dashed border-[#e69900]';
+      qFeedbackBadge.innerHTML = '<i data-lucide="x-circle" class="w-4 h-4 text-[#e67e00]"></i><span class="text-neutral-900">不正解</span>';
     }
 
     qExplanation.textContent = q.explanation;
@@ -422,17 +422,17 @@ import { EDGES } from './data/edges.js';
     reviewLog.forEach((item, i) => {
       const card = document.createElement('div');
       card.className = item.isRight
-        ? 'p-3.5 rounded-lg bg-[#faf8f4] border border-[#d6cfc0] space-y-1.5'
-        : 'p-3.5 rounded-lg bg-[#fef7e6] border border-dashed border-[#b45309]/60 space-y-1.5';
+        ? 'p-3.5 rounded bg-white border border-[#d4d4d4] space-y-1.5'
+        : 'p-3.5 rounded bg-yellow-50 border border-dashed border-[#e69900] space-y-1.5';
       card.innerHTML = `
         <div class="flex items-start justify-between gap-2">
-          <div class="text-xs font-bold text-stone-900">Q${i + 1}. ${item.prompt}</div>
-          <span class="px-2 py-0.5 rounded text-[10.5px] font-bold shrink-0 ${item.isRight ? 'bg-[#e0f2fe] text-[#162a45]' : 'bg-[#fef3c7] text-[#78350f]'}">${item.isRight ? '正解' : '不正解'}</span>
+          <div class="text-xs font-bold text-neutral-900">Q${i + 1}. ${item.prompt}</div>
+          <span class="px-2 py-0.5 rounded text-[10.5px] font-bold shrink-0 ${item.isRight ? 'bg-blue-50 text-[#0066ff] border border-[#0066ff]/40' : 'bg-yellow-100 text-neutral-900 border border-[#e69900]'}">${item.isRight ? '正解' : '不正解'}</span>
         </div>
-        <div class="text-[11px] text-stone-700">答え：${item.correctLabel}${!item.isRight ? ` ／ 選択：${item.chosenLabel}` : ''}</div>
-        <div class="text-[11px] text-stone-600 leading-relaxed">${item.explanation}</div>
+        <div class="text-[11px] text-neutral-700">答え：${item.correctLabel}${!item.isRight ? ` ／ 選択：${item.chosenLabel}` : ''}</div>
+        <div class="text-[11px] text-neutral-600 leading-relaxed">${item.explanation}</div>
         <div>
-          <a href="./index.html${item.hash || ''}" class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#005a9c] hover:underline">
+          <a href="./index.html${item.hash || ''}" class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0066ff] hover:underline">
             <span>家系図で確認する</span>
           </a>
         </div>

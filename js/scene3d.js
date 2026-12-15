@@ -1,4 +1,4 @@
-import { HOUSES, REL_STYLES, GEN_Y, GEN_NAMES } from './data/palette.js';
+import { HOUSES, HOUSE_X_LANES, REL_STYLES, GEN_Y, GEN_NAMES } from './data/palette.js';
 import { CHARACTERS, charMap, SECRET_NODES, getCharacterLifeStatus } from './data/characters.js';
 import { EDGES } from './data/edges.js';
 import { state } from './state.js';
@@ -7,8 +7,8 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
   const THREE = window.THREE;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xf3efe6);
-  scene.fog = new THREE.FogExp2(0xf3efe6, 0.0055);
+  scene.background = new THREE.Color(0xf5f5f5);
+  scene.fog = new THREE.FogExp2(0xf5f5f5, 0.0045);
 
   const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 300);
 
@@ -17,54 +17,84 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
   renderer.setSize(window.innerWidth, window.innerHeight);
   container.appendChild(renderer.domElement);
 
-  // Studio-matte lighting for washi-paper background
-  scene.add(new THREE.AmbientLight(0xfffdf9, 0.85));
+  // Clean neutral lighting on light gray background
+  scene.add(new THREE.AmbientLight(0xffffff, 0.85));
 
   const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.72);
   dirLight1.position.set(24, 38, 28);
   scene.add(dirLight1);
 
-  const dirLight2 = new THREE.DirectionalLight(0xe7e0d2, 0.35);
+  const dirLight2 = new THREE.DirectionalLight(0xe5e5e5, 0.35);
   dirLight2.position.set(-28, -15, -22);
   scene.add(dirLight2);
 
-  // Generation Guide Planes (architectural paper-plate rings)
+  // Generation Guide Planes + Meaningful X (House) / Z (Era) Axes
   const planesGroup = new THREE.Group();
   scene.add(planesGroup);
+
+  const PLANE_W = 37;
+  const PLANE_D = 22;
+  const PLANE_Z_CENTER = 1.5;
 
   const genLabelElements = [];
   [1, 2, 3, 4].forEach(gen => {
     const y = GEN_Y[gen];
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(17.5, 17.64, 64),
-      new THREE.MeshBasicMaterial({ color: 0xa89f8d, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
-    );
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = y;
-    planesGroup.add(ring);
+    const planeGeo = new THREE.PlaneGeometry(PLANE_W, PLANE_D);
+    const planeMat = new THREE.MeshBasicMaterial({
+      color: 0xe5e5e5,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.25,
+      depthWrite: false
+    });
+    const plane = new THREE.Mesh(planeGeo, planeMat);
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.set(0.5, y, PLANE_Z_CENTER);
+    planesGroup.add(plane);
 
-    const disc = new THREE.Mesh(
-      new THREE.CircleGeometry(17.5, 64),
-      new THREE.MeshBasicMaterial({ color: 0xe6dfd0, side: THREE.DoubleSide, transparent: true, opacity: 0.18, depthWrite: false })
+    const edgesGeo = new THREE.EdgesGeometry(planeGeo);
+    const borderLine = new THREE.LineSegments(
+      edgesGeo,
+      new THREE.LineBasicMaterial({ color: 0xbbbbbb, transparent: true, opacity: 0.8 })
     );
-    disc.rotation.x = -Math.PI / 2;
-    disc.position.y = y;
-    planesGroup.add(disc);
+    borderLine.rotation.x = -Math.PI / 2;
+    borderLine.position.set(0.5, y, PLANE_Z_CENTER);
+    planesGroup.add(borderLine);
 
-    const lineMat = new THREE.LineBasicMaterial({ color: 0xb8af9e, transparent: true, opacity: 0.35 });
-    const g1 = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-17.5, y, 0), new THREE.Vector3(17.5, y, 0)]);
-    const g2 = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, y, -17.5), new THREE.Vector3(0, y, 17.5)]);
-    planesGroup.add(new THREE.Line(g1, lineMat));
-    planesGroup.add(new THREE.Line(g2, lineMat));
+    // Subtle house-lane divider lines on each generation plane
+    const laneMat = new THREE.LineBasicMaterial({ color: 0xd4d4d4, transparent: true, opacity: 0.6 });
+    HOUSE_X_LANES.slice(1).forEach(lane => {
+      const g = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(lane.minX, y, PLANE_Z_CENTER - PLANE_D / 2),
+        new THREE.Vector3(lane.minX, y, PLANE_Z_CENTER + PLANE_D / 2)
+      ]);
+      planesGroup.add(new THREE.Line(g, laneMat));
+    });
 
     const el = document.createElement('div');
     el.className = 'gen-label';
     el.textContent = GEN_NAMES[gen];
     labelsLayer.appendChild(el);
-    genLabelElements.push({ el, pos: new THREE.Vector3(18.6, y, 0) });
+    genLabelElements.push({ el, pos: new THREE.Vector3(19.8, y, PLANE_Z_CENTER) });
   });
 
-  // Build 3D Nodes (matte ceramic spheres) & Labels
+  // Floor axis labels explaining X (Houses) and Z (Era)
+  const axisMarkers = [
+    { text: '← 左大臣・藤壺側', pos: new THREE.Vector3(-13.5, GEN_Y[4] - 0.6, 13.8) },
+    { text: '光源氏・皇室', pos: new THREE.Vector3(2.5, GEN_Y[4] - 0.6, 13.8) },
+    { text: '右大臣・宇治側 →', pos: new THREE.Vector3(14.5, GEN_Y[4] - 0.6, 13.8) },
+    { text: '奥：第一部（宮廷）', pos: new THREE.Vector3(-19.5, GEN_Y[4] - 0.6, -7.0) },
+    { text: '手前：第三部（宇治十帖）', pos: new THREE.Vector3(-19.5, GEN_Y[4] - 0.6, 10.0) }
+  ];
+  axisMarkers.forEach(m => {
+    const el = document.createElement('div');
+    el.className = 'axis-label';
+    el.textContent = m.text;
+    labelsLayer.appendChild(el);
+    genLabelElements.push({ el, pos: m.pos });
+  });
+
+  // Build 3D Nodes & Labels
   const nodesGroup = new THREE.Group();
   scene.add(nodesGroup);
 
@@ -92,7 +122,7 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
     group.add(sphere);
     clickableMeshes.push(sphere);
 
-    const selMat = new THREE.MeshBasicMaterial({ color: 0x162a45, transparent: true, opacity: 0 });
+    const selMat = new THREE.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: 0 });
     const selRing = new THREE.Mesh(new THREE.TorusGeometry(radius * 1.48, 0.075, 12, 48), selMat);
     selRing.rotation.x = Math.PI / 2;
     group.add(selRing);
@@ -126,7 +156,7 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
     });
   });
 
-  // Build 3D Curved Edges (clean ink lines without glowing pulses)
+  // Build 3D Curved Edges
   const edgesGroup = new THREE.Group();
   scene.add(edgesGroup);
 
@@ -172,12 +202,12 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
           dashSize: style.dashSize,
           gapSize: style.gapSize,
           transparent: true,
-          opacity: e.type === 'secret' ? 0.9 : 0.72
+          opacity: e.type === 'secret' ? 0.92 : 0.75
         })
       : new THREE.LineBasicMaterial({
           color: style.hex,
           transparent: true,
-          opacity: e.type === 'blood' ? 0.72 : 0.78
+          opacity: e.type === 'blood' ? 0.78 : 0.82
         });
 
     const line = new THREE.Line(geometry, material);
@@ -186,7 +216,7 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
 
     let arrow = null;
     if (e.directed) {
-      const arrowMat = new THREE.MeshBasicMaterial({ color: style.hex, transparent: true, opacity: 0.9 });
+      const arrowMat = new THREE.MeshBasicMaterial({ color: style.hex, transparent: true, opacity: 0.92 });
       arrow = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.55, 8), arrowMat);
       const tPos = 0.72;
       arrow.position.copy(curve.getPoint(tPos));
@@ -213,14 +243,14 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
 
   // Smooth Damped Spherical Orbit Camera
   const camCtrl = {
-    target: new THREE.Vector3(0, 0.5, 1.5),
-    desiredTarget: new THREE.Vector3(0, 0.5, 1.5),
-    radius: 44,
-    desiredRadius: 44,
-    theta: 0.52,
-    desiredTheta: 0.52,
-    phi: 1.12,
-    desiredPhi: 1.12,
+    target: new THREE.Vector3(0, 0, 0.5),
+    desiredTarget: new THREE.Vector3(0, 0, 0.5),
+    radius: 46,
+    desiredRadius: 46,
+    theta: 0.42,
+    desiredTheta: 0.42,
+    phi: 1.15,
+    desiredPhi: 1.15,
     minRadius: 12,
     maxRadius: 92,
     minPhi: 0.12,
@@ -450,11 +480,11 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
       if (lifeStatus === 'deceased') {
         obj.statusTagEl.classList.remove('hidden');
         obj.statusTagEl.textContent = '故';
-        obj.statusTagEl.className = 'node-status-tag text-[9.5px] px-1 rounded bg-stone-200 text-stone-700 leading-tight';
+        obj.statusTagEl.className = 'node-status-tag text-[9.5px] px-1 rounded bg-neutral-200 text-neutral-800 leading-tight';
       } else if (lifeStatus === 'renounced') {
         obj.statusTagEl.classList.remove('hidden');
         obj.statusTagEl.textContent = '出家';
-        obj.statusTagEl.className = 'node-status-tag text-[9.5px] px-1 rounded bg-amber-100 text-amber-900 border border-amber-700/30 leading-tight';
+        obj.statusTagEl.className = 'node-status-tag text-[9.5px] px-1 rounded bg-yellow-100 text-neutral-900 border border-[#e69900] leading-tight';
       } else {
         obj.statusTagEl.classList.add('hidden');
       }
@@ -523,9 +553,9 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
         const dimFactor = state.selectedId
           ? (emphasized ? 1.0 : (twoHopEmphasized ? 0.45 : 0.08))
           : 1.0;
-        const baseOpacity = e.type === 'secret' ? 0.92 : (e.type === 'adoptive' ? 0.72 : 0.80);
+        const baseOpacity = e.type === 'secret' ? 0.92 : (e.type === 'adoptive' ? 0.75 : 0.82);
         eo.material.opacity = baseOpacity * dimFactor;
-        if (eo.arrow) eo.arrow.material.opacity = 0.90 * dimFactor;
+        if (eo.arrow) eo.arrow.material.opacity = 0.92 * dimFactor;
         if (emphasized || twoHopEmphasized) visibleEdgeCount++;
       }
 

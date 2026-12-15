@@ -1,17 +1,18 @@
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Serif+JP:wght@600;700&display=swap');
 
 :root {
-  --bg-washi: #f3efe6;
-  --surface-paper: rgba(255, 253, 249, 0.94);
-  --surface-solid: #fffdf9;
-  --surface-muted: #ebe5d8;
-  --border-hairline: #d6cfc0;
-  --border-strong: #a89f8d;
-  --ink-primary: #1c1917;
-  --ink-secondary: #57534e;
-  --ink-muted: #78716c;
-  --accent-indigo: #162a45;
-  --accent-amber: #b45309;
+  --bg-base: #f5f5f5;
+  --surface-card: rgba(255, 255, 255, 0.96);
+  --surface-solid: #ffffff;
+  --surface-muted: #e5e5e5;
+  --border-line: #d4d4d4;
+  --border-strong: #737373;
+  --ink-primary: #111111;
+  --ink-secondary: #404040;
+  --ink-muted: #737373;
+  --primary-blue: #0066ff;
+  --primary-red: #dd2222;
+  --primary-yellow: #e69900;
 }
 
 * {
@@ -24,7 +25,7 @@ html, body {
   padding: 0;
   width: 100%;
   min-height: 100%;
-  background-color: var(--bg-washi);
+  background-color: var(--bg-base);
   color: var(--ink-primary);
   font-family: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', sans-serif;
   font-variant-numeric: tabular-nums;
@@ -69,32 +70,32 @@ body.viewport-app {
   cursor: pointer;
   transform: translate(-50%, -100%);
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: 4px;
   font-size: 11.5px;
   font-weight: 600;
   letter-spacing: 0.02em;
   white-space: nowrap;
-  background: var(--surface-paper);
-  border: 1px solid var(--border-hairline);
+  background: var(--surface-card);
+  border: 1px solid var(--border-line);
   color: var(--ink-primary);
   transition: border-color 0.15s ease, background-color 0.15s ease;
   display: flex;
   align-items: center;
   gap: 5px;
-  box-shadow: 0 1px 4px rgba(28, 25, 23, 0.12);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
 .node-label:hover {
-  border-color: var(--accent-indigo);
+  border-color: var(--ink-primary);
   background: #ffffff;
   z-index: 500 !important;
 }
 
 .node-label.selected {
-  background: var(--accent-indigo);
-  border-color: var(--accent-indigo);
-  color: #faf8f4;
-  box-shadow: 0 0 0 2px rgba(22, 42, 69, 0.25), 0 3px 10px rgba(28, 25, 23, 0.22);
+  background: #111111;
+  border-color: #111111;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
   z-index: 600 !important;
 }
 
@@ -110,14 +111,14 @@ body.viewport-app {
   pointer-events: none;
   transform: translate(-50%, -50%);
   padding: 1px 6px;
-  border-radius: 4px;
+  border-radius: 3px;
   font-size: 10px;
   font-weight: 600;
   white-space: nowrap;
-  background: rgba(255, 253, 249, 0.96);
-  border: 1px solid var(--border-hairline);
+  background: #ffffff;
+  border: 1px solid var(--border-line);
   color: var(--ink-primary);
-  box-shadow: 0 1px 3px rgba(28, 25, 23, 0.1);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
 .gen-label {
@@ -129,18 +130,34 @@ body.viewport-app {
   font-family: 'Noto Serif JP', 'Yu Mincho', serif;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  color: #57534e;
+  letter-spacing: 0.06em;
+  color: #404040;
   white-space: nowrap;
-  background: rgba(243, 239, 230, 0.85);
+  background: rgba(245, 245, 245, 0.9);
   padding: 1px 6px;
-  border-radius: 4px;
+  border-radius: 3px;
+  border: 1px solid #d4d4d4;
+}
+
+.axis-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  font-size: 10px;
+  font-weight: 600;
+  color: #525252;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.88);
+  padding: 1px 6px;
+  border-radius: 3px;
 }
 
 .paper-panel {
-  background: var(--surface-paper);
-  border: 1px solid var(--border-hairline);
-  box-shadow: 0 2px 10px rgba(28, 25, 23, 0.07);
+  background: var(--surface-card);
+  border: 1px solid var(--border-line);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
 .custom-scroll::-webkit-scrollbar {
@@ -151,30 +168,31 @@ body.viewport-app {
   background: transparent;
 }
 .custom-scroll::-webkit-scrollbar-thumb {
-  background: rgba(120, 113, 108, 0.35);
+  background: rgba(115, 115, 115, 0.35);
   border-radius: 9999px;
 }
 .custom-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(120, 113, 108, 0.55);
+  background: rgba(115, 115, 115, 0.55);
 }
 
 .preset-btn.active {
-  background: var(--accent-indigo);
-  border-color: var(--accent-indigo);
-  color: #faf8f4;
+  background: #111111;
+  border-color: #111111;
+  color: #ffffff;
   font-weight: 600;
 }
 
 .arc-btn.active {
-  background: var(--accent-indigo);
-  color: #faf8f4;
+  background: #111111;
+  color: #ffffff;
   font-weight: 600;
 }
 
 .house-pill.active {
-  background: #fef3c7;
-  border-color: #b45309;
-  color: #78350f;
+  background: #e5e5e5;
+  border-color: #111111;
+  color: #111111;
+  font-weight: 600;
 }
 
 #plane-2d-container {
@@ -182,7 +200,7 @@ body.viewport-app {
   inset: 0;
   width: 100%;
   height: 100%;
-  background-color: var(--bg-washi);
+  background-color: var(--bg-base);
   z-index: 15;
   overflow: hidden;
   cursor: grab;
@@ -195,14 +213,14 @@ body.viewport-app {
   cursor: pointer;
 }
 .plane-node:hover rect.card-bg {
-  stroke: var(--accent-indigo);
+  stroke: #111111;
   stroke-width: 2;
 }
 
 .dock-tab-btn.active {
-  background: var(--accent-indigo);
-  color: #faf8f4;
-  border-color: var(--accent-indigo);
+  background: #111111;
+  color: #ffffff;
+  border-color: #111111;
 }
 
 /* Unified Right Dock (Desktop) / Bottom Sheet (Mobile) */

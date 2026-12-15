@@ -24,79 +24,79 @@
   <!-- Top Bar -->
   <header class="fixed top-2.5 left-2.5 right-2.5 z-30 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 pointer-events-none">
     <div class="flex flex-wrap items-center gap-1.5 pointer-events-auto max-w-full">
-      <div class="paper-panel px-3 py-1.5 rounded-lg flex items-center shrink-0">
-        <h1 class="font-serif-jp text-xs sm:text-sm font-bold tracking-wide text-stone-900 leading-tight whitespace-nowrap">源氏物語 立体家系図</h1>
+      <div class="paper-panel px-3 py-1.5 rounded-md flex items-center shrink-0">
+        <h1 class="font-serif-jp text-xs sm:text-sm font-bold tracking-wide text-neutral-900 leading-tight whitespace-nowrap">源氏物語 立体家系図</h1>
       </div>
       <!-- Beginner vs Full cast switch -->
-      <div class="paper-panel p-0.5 rounded-lg flex items-center gap-0.5 shrink-0" role="group" aria-label="表示人数">
-        <button id="cast-beginner-btn" type="button" class="px-2 py-1 rounded text-[11px] sm:text-xs font-semibold bg-[#162a45] text-[#faf8f4] transition whitespace-nowrap">入門13名</button>
-        <button id="cast-all-btn" type="button" class="px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-stone-600 hover:text-stone-900 transition whitespace-nowrap">全体35名</button>
+      <div class="paper-panel p-0.5 rounded-md flex items-center gap-0.5 shrink-0" role="group" aria-label="表示人数">
+        <button id="cast-beginner-btn" type="button" class="px-2 py-1 rounded text-[11px] sm:text-xs font-semibold bg-[#111111] text-white transition whitespace-nowrap">入門13名</button>
+        <button id="cast-all-btn" type="button" class="px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-neutral-600 hover:text-neutral-900 transition whitespace-nowrap">全体35名</button>
       </div>
       <!-- 3D / 2D Planar Tree Switch -->
-      <div class="paper-panel p-0.5 rounded-lg flex items-center gap-0.5 shrink-0" role="group" aria-label="表示形式">
-        <button id="view-3d-btn" type="button" class="px-2 py-1 rounded text-[11px] sm:text-xs font-semibold bg-[#162a45] text-[#faf8f4] transition whitespace-nowrap">3D立体</button>
-        <button id="view-2d-btn" type="button" class="px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-stone-600 hover:text-stone-900 transition whitespace-nowrap">2D平面図</button>
+      <div class="paper-panel p-0.5 rounded-md flex items-center gap-0.5 shrink-0" role="group" aria-label="表示形式">
+        <button id="view-3d-btn" type="button" class="px-2 py-1 rounded text-[11px] sm:text-xs font-semibold bg-[#111111] text-white transition whitespace-nowrap">3D立体</button>
+        <button id="view-2d-btn" type="button" class="px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-neutral-600 hover:text-neutral-900 transition whitespace-nowrap">2D平面図</button>
       </div>
       <!-- Separate Quiz UI Link -->
-      <a href="./quiz.html" class="paper-panel px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold text-[#162a45] hover:bg-stone-100 transition flex items-center gap-1 whitespace-nowrap shrink-0">
-        <i data-lucide="help-circle" class="w-3.5 h-3.5 text-[#b45309]"></i>
+      <a href="./quiz.html" class="paper-panel px-2.5 py-1.5 rounded-md text-[11px] sm:text-xs font-semibold text-neutral-900 hover:bg-neutral-100 transition flex items-center gap-1 whitespace-nowrap shrink-0">
+        <i data-lucide="help-circle" class="w-3.5 h-3.5 text-[#0066ff]"></i>
         <span>人物クイズ</span>
       </a>
     </div>
 
     <!-- Camera Presets + Share + Right Dock Toggle -->
     <div class="flex items-center gap-1.5 max-w-full pointer-events-auto">
-      <nav class="paper-panel p-1 rounded-lg flex items-center gap-1 overflow-x-auto max-w-full custom-scroll" aria-label="カメラ視点・表示操作">
-        <button type="button" data-preset="overview" class="preset-btn cam-3d-only active px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-stone-700 border border-transparent hover:text-stone-950 hover:bg-stone-100 transition whitespace-nowrap">俯瞰</button>
-        <button type="button" data-preset="front" class="preset-btn cam-3d-only px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-stone-700 border border-transparent hover:text-stone-950 hover:bg-stone-100 transition whitespace-nowrap">正面</button>
-        <button type="button" data-preset="top" class="preset-btn cam-3d-only px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-stone-700 border border-transparent hover:text-stone-950 hover:bg-stone-100 transition whitespace-nowrap">真上</button>
-        <button type="button" data-preset="side" class="preset-btn cam-3d-only px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-stone-700 border border-transparent hover:text-stone-950 hover:bg-stone-100 transition whitespace-nowrap">側面</button>
-        <span class="cam-3d-only w-px h-4 bg-[#d6cfc0] mx-0.5 shrink-0"></span>
-        <button type="button" data-preset="genji" class="preset-btn px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-stone-700 border border-transparent hover:text-stone-950 hover:bg-stone-100 transition whitespace-nowrap">光源氏</button>
-        <button type="button" data-preset="uji" class="preset-btn px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-stone-700 border border-transparent hover:text-stone-950 hover:bg-stone-100 transition whitespace-nowrap">宇治十帖</button>
-        <button type="button" data-preset="secret" class="preset-btn px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-[#9d174d] border border-transparent hover:bg-rose-50 transition whitespace-nowrap">密通</button>
-        <span class="w-px h-4 bg-[#d6cfc0] mx-0.5 shrink-0"></span>
-        <button id="autorotate-btn" type="button" class="cam-3d-only px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-stone-700 border border-transparent hover:text-stone-950 hover:bg-stone-100 transition flex items-center gap-1 whitespace-nowrap" title="自動回転の切り替え">
+      <nav class="paper-panel p-1 rounded-md flex items-center gap-1 overflow-x-auto max-w-full custom-scroll" aria-label="カメラ視点・表示操作">
+        <button type="button" data-preset="overview" class="preset-btn cam-3d-only active px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-neutral-700 border border-transparent hover:text-black hover:bg-neutral-100 transition whitespace-nowrap">俯瞰</button>
+        <button type="button" data-preset="front" class="preset-btn cam-3d-only px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-neutral-700 border border-transparent hover:text-black hover:bg-neutral-100 transition whitespace-nowrap">正面</button>
+        <button type="button" data-preset="top" class="preset-btn cam-3d-only px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-neutral-700 border border-transparent hover:text-black hover:bg-neutral-100 transition whitespace-nowrap">真上</button>
+        <button type="button" data-preset="side" class="preset-btn cam-3d-only px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-neutral-700 border border-transparent hover:text-black hover:bg-neutral-100 transition whitespace-nowrap">側面</button>
+        <span class="cam-3d-only w-px h-4 bg-[#d4d4d4] mx-0.5 shrink-0"></span>
+        <button type="button" data-preset="genji" class="preset-btn px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-neutral-700 border border-transparent hover:text-black hover:bg-neutral-100 transition whitespace-nowrap">光源氏</button>
+        <button type="button" data-preset="uji" class="preset-btn px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-neutral-700 border border-transparent hover:text-black hover:bg-neutral-100 transition whitespace-nowrap">宇治十帖</button>
+        <button type="button" data-preset="secret" class="preset-btn px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-[#dd2222] border border-transparent hover:bg-red-50 transition whitespace-nowrap">密通</button>
+        <span class="w-px h-4 bg-[#d4d4d4] mx-0.5 shrink-0"></span>
+        <button id="autorotate-btn" type="button" class="cam-3d-only px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-neutral-700 border border-transparent hover:text-black hover:bg-neutral-100 transition flex items-center gap-1 whitespace-nowrap" title="自動回転の切り替え">
           <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
           <span class="hidden lg:inline">回転</span>
         </button>
-        <button id="plane-fit-btn" type="button" class="cam-2d-only hidden px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-[#162a45] border border-transparent hover:bg-stone-100 transition flex items-center gap-1 whitespace-nowrap" title="2D家系図を画面に合わせる">
-          <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+        <button id="plane-fit-btn" type="button" class="cam-2d-only hidden px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-neutral-800 border border-transparent hover:bg-neutral-100 transition flex items-center gap-1 whitespace-nowrap" title="2D家系図を画面に合わせる">
+          <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-[#0066ff]"></i>
           <span>全体フィット</span>
         </button>
-        <button id="export-svg-btn" type="button" class="cam-2d-only hidden px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-stone-700 border border-transparent hover:bg-stone-100 transition flex items-center gap-1 whitespace-nowrap" title="SVG画像として保存">
-          <i data-lucide="download" class="w-3.5 h-3.5 text-[#005a9c]"></i>
+        <button id="export-svg-btn" type="button" class="cam-2d-only hidden px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-neutral-700 border border-transparent hover:bg-neutral-100 transition flex items-center gap-1 whitespace-nowrap" title="SVG画像として保存">
+          <i data-lucide="download" class="w-3.5 h-3.5 text-[#0066ff]"></i>
           <span>SVG</span>
         </button>
-        <button id="export-png-btn" type="button" class="cam-2d-only hidden px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-stone-700 border border-transparent hover:bg-stone-100 transition flex items-center gap-1 whitespace-nowrap" title="PNG画像として保存">
-          <i data-lucide="image" class="w-3.5 h-3.5 text-[#b45309]"></i>
+        <button id="export-png-btn" type="button" class="cam-2d-only hidden px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-neutral-700 border border-transparent hover:bg-neutral-100 transition flex items-center gap-1 whitespace-nowrap" title="PNG画像として保存">
+          <i data-lucide="image" class="w-3.5 h-3.5 text-[#e69900]"></i>
           <span>PNG</span>
         </button>
-        <button id="share-url-btn" type="button" class="px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-stone-700 border border-transparent hover:text-stone-950 hover:bg-stone-100 transition flex items-center gap-1 whitespace-nowrap" title="現在の表示状態のURLをコピー">
+        <button id="share-url-btn" type="button" class="px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-neutral-700 border border-transparent hover:text-black hover:bg-neutral-100 transition flex items-center gap-1 whitespace-nowrap" title="現在の表示状態のURLをコピー">
           <i data-lucide="link" class="w-3.5 h-3.5"></i>
           <span id="share-url-label" class="hidden lg:inline">共有URL</span>
         </button>
-        <button id="reset-view-btn" type="button" class="px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-stone-700 border border-transparent hover:text-stone-950 hover:bg-stone-100 transition flex items-center gap-1 whitespace-nowrap" title="選択解除と視点リセット">
+        <button id="reset-view-btn" type="button" class="px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-neutral-700 border border-transparent hover:text-black hover:bg-neutral-100 transition flex items-center gap-1 whitespace-nowrap" title="選択解除と視点リセット">
           <i data-lucide="refresh-ccw" class="w-3.5 h-3.5"></i>
         </button>
       </nav>
-      <button id="toggle-sidebar-btn" type="button" class="hidden md:flex paper-panel p-2 rounded-lg text-stone-700 hover:text-stone-950 hover:border-[#a89f8d] transition shrink-0" title="右パネルを開閉">
+      <button id="toggle-sidebar-btn" type="button" class="hidden md:flex paper-panel p-2 rounded-md text-neutral-700 hover:text-black hover:border-[#737373] transition shrink-0" title="右パネルを開閉">
         <i data-lucide="panel-right" class="w-4 h-4"></i>
       </button>
     </div>
   </header>
 
   <!-- Unified Right Dock (Desktop) / Bottom Sheet (Mobile) -->
-  <aside id="right-dock" class="paper-panel rounded-xl flex flex-col overflow-hidden">
+  <aside id="right-dock" class="paper-panel rounded-lg flex flex-col overflow-hidden">
     <!-- Dock Tab Header -->
-    <div class="px-2 pt-2 pb-1.5 border-b border-[#e5dfd3] bg-[#faf8f4] flex items-center justify-between gap-1 shrink-0">
+    <div class="px-2 pt-2 pb-1.5 border-b border-[#e5e5e5] bg-[#fafafa] flex items-center justify-between gap-1 shrink-0">
       <div class="grid grid-cols-4 gap-1 flex-1" role="tablist" aria-label="操作タブ">
-        <button type="button" data-dock-tab="filter" class="dock-tab-btn active px-1.5 py-1.5 rounded text-[11px] font-semibold border border-transparent text-stone-700 hover:text-stone-950 transition truncate">操作</button>
-        <button type="button" data-dock-tab="tour" class="dock-tab-btn px-1.5 py-1.5 rounded text-[11px] font-semibold border border-transparent text-stone-700 hover:text-stone-950 transition truncate">ガイド</button>
-        <button type="button" data-dock-tab="trivia" class="dock-tab-btn px-1.5 py-1.5 rounded text-[11px] font-semibold border border-transparent text-stone-700 hover:text-stone-950 transition truncate">雑学</button>
-        <button type="button" data-dock-tab="detail" id="dock-detail-tab-btn" class="dock-tab-btn px-1.5 py-1.5 rounded text-[11px] font-semibold border border-transparent text-stone-700 hover:text-stone-950 transition truncate">人物詳細</button>
+        <button type="button" data-dock-tab="filter" class="dock-tab-btn active px-1.5 py-1.5 rounded text-[11px] font-semibold border border-transparent text-neutral-700 hover:text-black transition truncate">操作</button>
+        <button type="button" data-dock-tab="tour" class="dock-tab-btn px-1.5 py-1.5 rounded text-[11px] font-semibold border border-transparent text-neutral-700 hover:text-black transition truncate">ガイド</button>
+        <button type="button" data-dock-tab="trivia" class="dock-tab-btn px-1.5 py-1.5 rounded text-[11px] font-semibold border border-transparent text-neutral-700 hover:text-black transition truncate">雑学</button>
+        <button type="button" data-dock-tab="detail" id="dock-detail-tab-btn" class="dock-tab-btn px-1.5 py-1.5 rounded text-[11px] font-semibold border border-transparent text-neutral-700 hover:text-black transition truncate">人物詳細</button>
       </div>
-      <button id="close-dock-btn" type="button" class="p-1.5 rounded text-stone-500 hover:text-stone-900 hover:bg-stone-200/70 transition shrink-0" title="パネルを閉じる">
+      <button id="close-dock-btn" type="button" class="p-1.5 rounded text-neutral-500 hover:text-black hover:bg-neutral-200 transition shrink-0" title="パネルを閉じる">
         <i data-lucide="x" class="w-4 h-4"></i>
       </button>
     </div>
@@ -104,65 +104,65 @@
     <!-- Tab 1: Filter & 54 Chapters -->
     <div id="control-sidebar" class="p-3.5 space-y-4 overflow-y-auto custom-scroll flex-1">
       <!-- 2-3 People Relationship Path Extractor -->
-      <div class="p-2.5 rounded-lg bg-[#faf8f4] border border-[#d6cfc0] space-y-2">
+      <div class="p-2.5 rounded bg-[#f5f5f5] border border-[#d4d4d4] space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] font-bold text-[#162a45]">人物間のつながりを抽出（2〜3人）</span>
-          <button id="clear-compare-btn" type="button" class="hidden text-[10.5px] text-stone-500 hover:text-stone-900 underline">解除</button>
+          <span class="text-[11px] font-bold text-neutral-900">人物間のつながりを抽出（2〜3人）</span>
+          <button id="clear-compare-btn" type="button" class="hidden text-[10.5px] text-neutral-600 hover:text-black underline">解除</button>
         </div>
         <div class="flex items-center gap-1.5">
-          <select id="compare-add-select" class="flex-1 min-w-0 bg-[#fffdf9] border border-[#d6cfc0] rounded px-2 py-1.5 text-xs text-stone-900 focus:outline-none focus:border-[#162a45] cursor-pointer">
+          <select id="compare-add-select" class="flex-1 min-w-0 bg-white border border-[#d4d4d4] rounded px-2 py-1.5 text-xs text-neutral-900 focus:outline-none focus:border-[#111111] cursor-pointer">
             <option value="">＋ 人物を追加（最大3人）</option>
           </select>
         </div>
         <div id="compare-chips" class="flex flex-wrap gap-1.5"></div>
-        <div id="compare-status" class="hidden text-[10.5px] text-stone-600 leading-snug"></div>
+        <div id="compare-status" class="hidden text-[10.5px] text-neutral-600 leading-snug"></div>
         <div id="compare-paths" class="hidden space-y-1"></div>
       </div>
 
       <!-- Character Search (with Aliases) -->
       <div>
-        <label for="char-search" class="block text-[11px] font-bold text-stone-600 mb-1.5">人物・別名検索</label>
+        <label for="char-search" class="block text-[11px] font-bold text-neutral-600 mb-1.5">人物・別名検索</label>
         <div class="relative">
-          <i data-lucide="search" class="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-          <input id="char-search" type="text" placeholder="例: 光源氏、若紫、内大臣、輝く日の宮..." class="w-full bg-[#fffdf9] border border-[#d6cfc0] rounded pl-8 pr-7 py-2 md:py-1.5 text-xs text-stone-900 placeholder-stone-400 focus:outline-none focus:border-[#162a45]" autocomplete="off" />
-          <button id="clear-search-btn" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-800">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="char-search" type="text" placeholder="例: 光源氏、若紫、内大臣、輝く日の宮..." class="w-full bg-white border border-[#d4d4d4] rounded pl-8 pr-7 py-2 md:py-1.5 text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-[#111111]" autocomplete="off" />
+          <button id="clear-search-btn" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-black">
             <i data-lucide="x" class="w-3.5 h-3.5"></i>
           </button>
         </div>
-        <div id="search-results" class="hidden mt-1.5 max-h-40 overflow-y-auto custom-scroll bg-[#fffdf9] border border-[#d6cfc0] rounded divide-y divide-[#ebe5d8]"></div>
+        <div id="search-results" class="hidden mt-1.5 max-h-40 overflow-y-auto custom-scroll bg-white border border-[#d4d4d4] rounded divide-y divide-[#e5e5e5]"></div>
       </div>
 
       <!-- Story Arc Filter -->
       <div>
-        <div class="text-[11px] font-bold text-stone-600 mb-1.5">部で絞る</div>
-        <div class="grid grid-cols-4 gap-1 bg-[#ebe5d8]/70 p-1 rounded border border-[#d6cfc0]">
-          <button type="button" data-arc="all" class="arc-btn active py-1.5 md:py-1 rounded text-[11px] text-stone-700 hover:text-stone-950 transition">全体</button>
-          <button type="button" data-arc="1" class="arc-btn py-1.5 md:py-1 rounded text-[11px] text-stone-700 hover:text-stone-950 transition">第一部</button>
-          <button type="button" data-arc="2" class="arc-btn py-1.5 md:py-1 rounded text-[11px] text-stone-700 hover:text-stone-950 transition">第二部</button>
-          <button type="button" data-arc="3" class="arc-btn py-1.5 md:py-1 rounded text-[11px] text-stone-700 hover:text-stone-950 transition">宇治十帖</button>
+        <div class="text-[11px] font-bold text-neutral-600 mb-1.5">部で絞る</div>
+        <div class="grid grid-cols-4 gap-1 bg-[#e5e5e5] p-1 rounded border border-[#d4d4d4]">
+          <button type="button" data-arc="all" class="arc-btn active py-1.5 md:py-1 rounded text-[11px] text-neutral-700 hover:text-black transition">全体</button>
+          <button type="button" data-arc="1" class="arc-btn py-1.5 md:py-1 rounded text-[11px] text-neutral-700 hover:text-black transition">第一部</button>
+          <button type="button" data-arc="2" class="arc-btn py-1.5 md:py-1 rounded text-[11px] text-neutral-700 hover:text-black transition">第二部</button>
+          <button type="button" data-arc="3" class="arc-btn py-1.5 md:py-1 rounded text-[11px] text-neutral-700 hover:text-black transition">宇治十帖</button>
         </div>
       </div>
 
       <!-- Chapter (54帖) Selector -->
       <div>
         <div class="flex items-center justify-between mb-1.5">
-          <label for="chapter-select" class="text-[11px] font-bold text-stone-600">帖で絞る（全54帖）</label>
-          <button id="clear-chapter-btn" type="button" class="hidden text-[10.5px] text-[#005a9c] hover:underline">解除</button>
+          <label for="chapter-select" class="text-[11px] font-bold text-neutral-600">帖で絞る（全54帖）</label>
+          <button id="clear-chapter-btn" type="button" class="hidden text-[10.5px] text-[#0066ff] hover:underline">解除</button>
         </div>
         <div class="flex items-center gap-1">
-          <button id="prev-chapter-btn" type="button" class="px-2.5 py-2 md:px-2 md:py-1.5 rounded bg-[#fffdf9] border border-[#d6cfc0] text-stone-700 hover:border-[#162a45] transition disabled:opacity-35" title="前の帖へ">
+          <button id="prev-chapter-btn" type="button" class="px-2.5 py-2 md:px-2 md:py-1.5 rounded bg-white border border-[#d4d4d4] text-neutral-700 hover:border-[#111111] transition disabled:opacity-35" title="前の帖へ">
             <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
           </button>
-          <select id="chapter-select" class="flex-1 min-w-0 bg-[#fffdf9] border border-[#d6cfc0] rounded px-2 py-2 md:py-1.5 text-xs text-stone-900 focus:outline-none focus:border-[#162a45] cursor-pointer">
+          <select id="chapter-select" class="flex-1 min-w-0 bg-white border border-[#d4d4d4] rounded px-2 py-2 md:py-1.5 text-xs text-neutral-900 focus:outline-none focus:border-[#111111] cursor-pointer">
             <option value="0">全54帖（指定なし）</option>
           </select>
-          <button id="next-chapter-btn" type="button" class="px-2.5 py-2 md:px-2 md:py-1.5 rounded bg-[#fffdf9] border border-[#d6cfc0] text-stone-700 hover:border-[#162a45] transition disabled:opacity-35" title="次の帖へ">
+          <button id="next-chapter-btn" type="button" class="px-2.5 py-2 md:px-2 md:py-1.5 rounded bg-white border border-[#d4d4d4] text-neutral-700 hover:border-[#111111] transition disabled:opacity-35" title="次の帖へ">
             <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
           </button>
         </div>
         <div class="mt-2 px-0.5">
-          <input id="chapter-slider" type="range" min="0" max="54" value="0" class="w-full accent-[#162a45] cursor-pointer h-2 md:h-1.5 bg-[#dfd8ca] rounded-lg" aria-label="帖スライダー" />
-          <div class="flex justify-between text-[9.5px] text-stone-500 mt-0.5">
+          <input id="chapter-slider" type="range" min="0" max="54" value="0" class="w-full accent-[#111111] cursor-pointer h-2 md:h-1.5 bg-[#d4d4d4] rounded-lg" aria-label="帖スライダー" />
+          <div class="flex justify-between text-[9.5px] text-neutral-500 mt-0.5">
             <span>全体</span>
             <span>01 桐壺</span>
             <span>34 若菜上</span>
@@ -170,51 +170,51 @@
             <span>54 夢浮橋</span>
           </div>
         </div>
-        <div id="chapter-info-box" class="hidden mt-2 p-2.5 rounded bg-[#faf8f4] border border-[#d6cfc0] space-y-2">
+        <div id="chapter-info-box" class="hidden mt-2 p-2.5 rounded bg-[#f5f5f5] border border-[#d4d4d4] space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <div class="font-serif-jp text-xs font-bold text-[#162a45]" id="chapter-info-title"></div>
-            <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#ebe5d8] text-stone-700" id="chapter-info-part"></span>
+            <div class="font-serif-jp text-xs font-bold text-neutral-900" id="chapter-info-title"></div>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#e5e5e5] text-neutral-700" id="chapter-info-part"></span>
           </div>
-          <p class="text-[11px] leading-relaxed text-stone-700" id="chapter-info-desc"></p>
-          <div class="grid grid-cols-2 gap-1 bg-[#ebe5d8]/70 p-0.5 rounded border border-[#d6cfc0]">
-            <button id="chapter-mode-focus" type="button" class="py-1 rounded text-[10.5px] font-semibold bg-[#162a45] text-[#faf8f4] transition">この帖の主要人物</button>
-            <button id="chapter-mode-cumul" type="button" class="py-1 rounded text-[10.5px] font-medium text-stone-600 hover:text-stone-900 transition">この帖までの累計</button>
+          <p class="text-[11px] leading-relaxed text-neutral-700" id="chapter-info-desc"></p>
+          <div class="grid grid-cols-2 gap-1 bg-[#e5e5e5] p-0.5 rounded border border-[#d4d4d4]">
+            <button id="chapter-mode-focus" type="button" class="py-1 rounded text-[10.5px] font-semibold bg-[#111111] text-white transition">この帖の主要人物</button>
+            <button id="chapter-mode-cumul" type="button" class="py-1 rounded text-[10.5px] font-medium text-neutral-600 hover:text-neutral-900 transition">この帖までの累計</button>
           </div>
-          <div class="text-[10px] text-stone-500 leading-snug">※「故」＝逝去済み、「出家」＝出家済み（破線・薄表示）</div>
+          <div class="text-[10px] text-neutral-500 leading-snug">※「故」＝逝去済み、「出家」＝出家済み（破線・薄表示）</div>
         </div>
       </div>
 
       <!-- Relationship Type Toggles -->
       <div>
-        <div class="text-[11px] font-bold text-stone-600 mb-1.5">関係線</div>
+        <div class="text-[11px] font-bold text-neutral-600 mb-1.5">関係線</div>
         <div class="space-y-1">
-          <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-[#faf8f4] border border-[#ebe5d8] hover:border-[#d6cfc0] cursor-pointer transition">
-            <span class="flex items-center gap-2 text-xs text-stone-800">
-              <input type="checkbox" data-rel="blood" checked class="accent-[#0066a8] rounded cursor-pointer" />
+          <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-white border border-[#e5e5e5] hover:border-[#737373] cursor-pointer transition">
+            <span class="flex items-center gap-2 text-xs text-neutral-800">
+              <input type="checkbox" data-rel="blood" checked class="accent-[#0066ff] rounded cursor-pointer" />
               <span>血縁（実親子・兄妹）</span>
             </span>
-            <svg width="34" height="8" aria-hidden="true"><line x1="0" y1="4" x2="34" y2="4" stroke="#0066A8" stroke-width="2.5" /></svg>
+            <svg width="34" height="8" aria-hidden="true"><line x1="0" y1="4" x2="34" y2="4" stroke="#0066ff" stroke-width="2.5" /></svg>
           </label>
-          <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-[#faf8f4] border border-[#ebe5d8] hover:border-[#d6cfc0] cursor-pointer transition">
-            <span class="flex items-center gap-2 text-xs text-stone-800">
-              <input type="checkbox" data-rel="romance" checked class="accent-[#b45309] rounded cursor-pointer" />
+          <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-white border border-[#e5e5e5] hover:border-[#737373] cursor-pointer transition">
+            <span class="flex items-center gap-2 text-xs text-neutral-800">
+              <input type="checkbox" data-rel="romance" checked class="accent-[#e67e00] rounded cursor-pointer" />
               <span>婚姻・恋人・思慕</span>
             </span>
-            <svg width="34" height="8" aria-hidden="true"><line x1="0" y1="4" x2="34" y2="4" stroke="#B45309" stroke-width="2.5" /></svg>
+            <svg width="34" height="8" aria-hidden="true"><line x1="0" y1="4" x2="34" y2="4" stroke="#e67e00" stroke-width="2.5" /></svg>
           </label>
-          <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-[#faf8f4] border border-[#ebe5d8] hover:border-[#d6cfc0] cursor-pointer transition">
-            <span class="flex items-center gap-2 text-xs text-stone-800">
-              <input type="checkbox" data-rel="secret" checked class="accent-[#9d174d] rounded cursor-pointer" />
+          <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-white border border-[#e5e5e5] hover:border-[#737373] cursor-pointer transition">
+            <span class="flex items-center gap-2 text-xs text-neutral-800">
+              <input type="checkbox" data-rel="secret" checked class="accent-[#dd2222] rounded cursor-pointer" />
               <span>密通・秘密の実子</span>
             </span>
-            <svg width="34" height="8" aria-hidden="true"><line x1="0" y1="4" x2="34" y2="4" stroke="#9D174D" stroke-width="2.5" stroke-dasharray="6,3" /></svg>
+            <svg width="34" height="8" aria-hidden="true"><line x1="0" y1="4" x2="34" y2="4" stroke="#dd2222" stroke-width="2.5" stroke-dasharray="6,3" /></svg>
           </label>
-          <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-[#faf8f4] border border-[#ebe5d8] hover:border-[#d6cfc0] cursor-pointer transition">
-            <span class="flex items-center gap-2 text-xs text-stone-800">
-              <input type="checkbox" data-rel="adoptive" checked class="accent-[#57534e] rounded cursor-pointer" />
+          <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-white border border-[#e5e5e5] hover:border-[#737373] cursor-pointer transition">
+            <span class="flex items-center gap-2 text-xs text-neutral-800">
+              <input type="checkbox" data-rel="adoptive" checked class="accent-[#666666] rounded cursor-pointer" />
               <span>養親子・表向きの父</span>
             </span>
-            <svg width="34" height="8" aria-hidden="true"><line x1="0" y1="4" x2="34" y2="4" stroke="#57534E" stroke-width="2.5" stroke-dasharray="2,3" /></svg>
+            <svg width="34" height="8" aria-hidden="true"><line x1="0" y1="4" x2="34" y2="4" stroke="#666666" stroke-width="2.5" stroke-dasharray="2,3" /></svg>
           </label>
         </div>
       </div>
@@ -222,28 +222,28 @@
       <!-- House Legend -->
       <div>
         <div class="flex items-center justify-between mb-1.5">
-          <span class="text-[11px] font-bold text-stone-600">家系・派閥</span>
-          <button id="clear-house-btn" type="button" class="hidden text-[10.5px] text-[#005a9c] hover:underline">解除</button>
+          <span class="text-[11px] font-bold text-neutral-600">家系・派閥（左→右の配置順）</span>
+          <button id="clear-house-btn" type="button" class="hidden text-[10.5px] text-[#0066ff] hover:underline">解除</button>
         </div>
         <div id="house-legend" class="grid grid-cols-1 gap-1"></div>
       </div>
 
       <!-- Display Options + Hops -->
-      <div class="pt-2 border-t border-[#e5dfd3] space-y-2">
+      <div class="pt-2 border-t border-[#e5e5e5] space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs text-stone-700">選択時の関連表示</span>
-          <div class="grid grid-cols-2 gap-1 bg-[#ebe5d8]/70 p-0.5 rounded border border-[#d6cfc0]">
+          <span class="text-xs text-neutral-700">選択時の関連表示</span>
+          <div class="grid grid-cols-2 gap-1 bg-[#e5e5e5] p-0.5 rounded border border-[#d4d4d4]">
             <button type="button" data-hop-val="1" class="py-1 px-2 rounded text-[10.5px]">直接のみ</button>
             <button type="button" data-hop-val="2" class="py-1 px-2 rounded text-[10.5px]">2段階先まで</button>
           </div>
         </div>
-        <label class="flex items-center justify-between text-xs text-stone-700 cursor-pointer py-0.5">
-          <span>世代プレート</span>
-          <input id="toggle-planes" type="checkbox" checked class="accent-[#162a45] cursor-pointer" />
+        <label class="flex items-center justify-between text-xs text-neutral-700 cursor-pointer py-0.5">
+          <span>世代・軸ガイド</span>
+          <input id="toggle-planes" type="checkbox" checked class="accent-[#111111] cursor-pointer" />
         </label>
-        <label class="flex items-center justify-between text-xs text-stone-700 cursor-pointer py-0.5">
+        <label class="flex items-center justify-between text-xs text-neutral-700 cursor-pointer py-0.5">
           <span>人物名ラベルを表示</span>
-          <input id="toggle-labels" type="checkbox" checked class="accent-[#162a45] cursor-pointer" />
+          <input id="toggle-labels" type="checkbox" checked class="accent-[#111111] cursor-pointer" />
         </label>
       </div>
     </div>
@@ -252,18 +252,18 @@
     <section id="tour-card" class="hidden p-3.5 space-y-3 overflow-y-auto custom-scroll flex-1" aria-label="初学者向けストーリーガイド">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
-          <span class="px-1.5 py-0.5 rounded bg-[#fef3c7] border border-[#b45309]/40 text-[#78350f] text-[10px] font-bold shrink-0" id="tour-step-badge">導入</span>
-          <h2 class="font-serif-jp text-sm font-bold text-stone-900 leading-snug" id="tour-title">源氏物語の時代構成</h2>
+          <span class="px-1.5 py-0.5 rounded bg-[#e5e5e5] border border-[#d4d4d4] text-neutral-900 text-[10px] font-bold shrink-0" id="tour-step-badge">導入</span>
+          <h2 class="font-serif-jp text-sm font-bold text-neutral-900 leading-snug" id="tour-title">源氏物語の時代構成</h2>
         </div>
         <button id="close-tour-btn" type="button" class="hidden" aria-hidden="true"></button>
       </div>
-      <p class="text-xs leading-relaxed text-stone-700" id="tour-body"></p>
-      <div id="tour-key-point" class="px-3 py-2 rounded bg-[#faf8f4] border border-[#d6cfc0] text-[11.5px] text-[#162a45] leading-relaxed"></div>
-      <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#e5dfd3]">
+      <p class="text-xs leading-relaxed text-neutral-700" id="tour-body"></p>
+      <div id="tour-key-point" class="px-3 py-2 rounded bg-[#f5f5f5] border border-[#d4d4d4] text-[11.5px] text-neutral-900 leading-relaxed"></div>
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#e5e5e5]">
         <div class="flex items-center gap-1.5" id="tour-dots"></div>
         <div class="flex items-center gap-1.5">
-          <button id="tour-prev-btn" type="button" class="px-3 py-1.5 rounded text-xs font-medium bg-[#ebe5d8] hover:bg-[#dfd8ca] text-stone-800 transition disabled:opacity-35">戻る</button>
-          <button id="tour-next-btn" type="button" class="px-3 py-1.5 rounded text-xs font-semibold bg-[#162a45] hover:bg-[#1e3a5f] text-[#faf8f4] transition">ガイド開始（1/6）</button>
+          <button id="tour-prev-btn" type="button" class="px-3 py-1.5 rounded text-xs font-medium bg-[#e5e5e5] hover:bg-[#d4d4d4] text-neutral-800 transition disabled:opacity-35">戻る</button>
+          <button id="tour-next-btn" type="button" class="px-3 py-1.5 rounded text-xs font-semibold bg-[#111111] hover:bg-neutral-800 text-white transition">ガイド開始（1/6）</button>
         </div>
       </div>
     </section>
@@ -272,58 +272,58 @@
     <section id="trivia-toast" class="hidden p-3.5 space-y-3 overflow-y-auto custom-scroll flex-1" aria-label="どうでもいい源氏物語雑学">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <span class="px-1.5 py-0.5 rounded bg-[#ebe5d8] text-stone-800 text-[10px] font-bold">どうでもいい雑学</span>
-          <span id="trivia-counter" class="text-[11px] text-stone-500">1 / 30</span>
+          <span class="px-1.5 py-0.5 rounded bg-[#e5e5e5] text-neutral-900 text-[10px] font-bold">どうでもいい雑学</span>
+          <span id="trivia-counter" class="text-[11px] text-neutral-500">1 / 30</span>
         </div>
         <button id="trivia-close-btn" type="button" class="hidden" aria-hidden="true"></button>
       </div>
-      <div class="p-3 rounded-lg bg-[#faf8f4] border border-[#d6cfc0]">
-        <p id="trivia-text" class="text-xs leading-relaxed text-stone-800"></p>
+      <div class="p-3 rounded bg-[#f5f5f5] border border-[#d4d4d4]">
+        <p id="trivia-text" class="text-xs leading-relaxed text-neutral-800"></p>
       </div>
       <div class="flex items-center justify-between gap-2">
-        <button id="trivia-jump-btn" type="button" class="hidden px-3 py-1.5 rounded bg-[#fffdf9] hover:bg-stone-100 text-xs font-medium text-[#005a9c] border border-[#d6cfc0] transition">関連人物へ</button>
-        <button id="trivia-next-btn" type="button" class="ml-auto px-3 py-1.5 rounded bg-[#162a45] hover:bg-[#1e3a5f] text-xs font-semibold text-[#faf8f4] transition">次の雑学へ</button>
+        <button id="trivia-jump-btn" type="button" class="hidden px-3 py-1.5 rounded bg-white hover:bg-neutral-100 text-xs font-medium text-[#0066ff] border border-[#d4d4d4] transition">関連人物へ</button>
+        <button id="trivia-next-btn" type="button" class="ml-auto px-3 py-1.5 rounded bg-[#111111] hover:bg-neutral-800 text-xs font-semibold text-white transition">次の雑学へ</button>
       </div>
     </section>
 
     <!-- Tab 4: Character Detail Panel -->
     <section id="detail-panel" class="hidden p-3.5 space-y-3 overflow-y-auto custom-scroll flex-1" aria-live="polite">
-      <div id="detail-empty" class="text-xs text-stone-500 py-8 text-center">
+      <div id="detail-empty" class="text-xs text-neutral-500 py-8 text-center">
         人物（球体・カード・名前）を選ぶと、経歴と相関関係が表示されます。
       </div>
       <div id="detail-content" class="hidden space-y-3">
-        <div class="pb-2.5 border-b border-[#e5dfd3] flex items-start justify-between gap-2">
+        <div class="pb-2.5 border-b border-[#e5e5e5] flex items-start justify-between gap-2">
           <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
               <span id="detail-house-dot" class="w-2.5 h-2.5 rounded-sm shrink-0"></span>
-              <h2 id="detail-name" class="font-serif-jp text-base font-bold text-stone-950 leading-tight"></h2>
-              <span id="detail-reading" class="text-xs text-stone-500"></span>
+              <h2 id="detail-name" class="font-serif-jp text-base font-bold text-neutral-950 leading-tight"></h2>
+              <span id="detail-reading" class="text-xs text-neutral-500"></span>
             </div>
-            <div id="detail-aliases" class="hidden mt-0.5 text-[11px] text-stone-500"></div>
-            <div id="detail-role" class="mt-1 text-xs font-semibold text-[#b45309]"></div>
+            <div id="detail-aliases" class="hidden mt-0.5 text-[11px] text-neutral-500"></div>
+            <div id="detail-role" class="mt-1 text-xs font-semibold text-neutral-800"></div>
             <div class="mt-1.5 flex items-center gap-2 flex-wrap">
-              <span id="detail-meta-line" class="text-[11px] text-stone-600"></span>
+              <span id="detail-meta-line" class="text-[11px] text-neutral-600"></span>
               <span id="detail-life-status" class="hidden"></span>
             </div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <button id="detail-add-compare-btn" type="button" class="px-2 py-1 rounded text-[10.5px] font-semibold bg-[#faf8f4] hover:bg-stone-100 text-[#162a45] border border-[#d6cfc0] transition whitespace-nowrap">＋2〜3人図へ</button>
-            <button id="close-detail-btn" type="button" class="p-1 rounded text-stone-400 hover:text-stone-800 hover:bg-stone-100 transition" title="選択解除">
+            <button id="detail-add-compare-btn" type="button" class="px-2 py-1 rounded text-[10.5px] font-semibold bg-white hover:bg-neutral-100 text-neutral-900 border border-[#d4d4d4] transition whitespace-nowrap">＋2〜3人図へ</button>
+            <button id="close-detail-btn" type="button" class="p-1 rounded text-neutral-400 hover:text-black hover:bg-neutral-100 transition" title="選択解除">
               <i data-lucide="x" class="w-4 h-4"></i>
             </button>
           </div>
         </div>
-        <p id="detail-bio" class="text-xs leading-relaxed text-stone-800"></p>
-        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-[#faf8f4] border border-[#e5dfd3]">
-          <span class="text-[11px] text-stone-700">相関の表示範囲</span>
+        <p id="detail-bio" class="text-xs leading-relaxed text-neutral-800"></p>
+        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-[#f5f5f5] border border-[#e5e5e5]">
+          <span class="text-[11px] text-neutral-700">相関の表示範囲</span>
           <div class="grid grid-cols-2 gap-1">
             <button type="button" data-hop-val="1" class="py-1 px-2 rounded text-[10.5px]">直接のみ</button>
             <button type="button" data-hop-val="2" class="py-1 px-2 rounded text-[10.5px]">2段階先まで</button>
           </div>
         </div>
-        <div id="detail-trivia-box" class="hidden p-2.5 rounded bg-[#faf8f4] border border-dashed border-[#c4b9a5]">
-          <div class="text-[10px] font-bold text-[#78350f] mb-0.5">どうでもいい豆知識</div>
-          <p id="detail-trivia" class="text-[11px] leading-relaxed text-stone-700"></p>
+        <div id="detail-trivia-box" class="hidden p-2.5 rounded bg-[#f5f5f5] border border-dashed border-[#a3a3a3]">
+          <div class="text-[10px] font-bold text-neutral-800 mb-0.5">どうでもいい豆知識</div>
+          <p id="detail-trivia" class="text-[11px] leading-relaxed text-neutral-700"></p>
         </div>
         <div id="detail-relations" class="space-y-2.5"></div>
       </div>
@@ -332,28 +332,28 @@
 
   <!-- Active Filter Badge -->
   <div class="fixed bottom-[66px] right-2.5 md:right-auto md:bottom-3 md:left-3 z-20 flex items-center pointer-events-none max-w-[calc(100vw-20px)]">
-    <div id="active-filter-badge" class="hidden paper-panel px-2.5 md:px-3 py-1.5 rounded-lg text-[11px] text-[#162a45] font-medium pointer-events-auto flex items-center gap-2">
+    <div id="active-filter-badge" class="hidden paper-panel px-2.5 md:px-3 py-1.5 rounded-md text-[11px] text-neutral-900 font-medium pointer-events-auto flex items-center gap-2">
       <span id="active-filter-text" class="truncate max-w-[200px] sm:max-w-none"></span>
-      <button id="clear-focus-btn" type="button" class="text-stone-600 hover:text-stone-950 underline shrink-0">解除</button>
+      <button id="clear-focus-btn" type="button" class="text-neutral-600 hover:text-black underline shrink-0">解除</button>
     </div>
   </div>
 
   <!-- Mobile Bottom Navigation Bar (< 768px) -->
-  <nav id="mobile-bottom-nav" class="md:hidden fixed bottom-2 left-2 right-2 z-30 paper-panel rounded-xl p-1 grid grid-cols-4 gap-1" aria-label="スマホ操作メニュー">
-    <button type="button" data-mobile-tab="filter" class="mobile-nav-btn py-1.5 rounded-lg text-[11px] font-semibold text-stone-700 flex flex-col items-center justify-center gap-0.5 hover:bg-stone-100 transition">
-      <i data-lucide="sliders-horizontal" class="w-4 h-4 text-[#162a45]"></i>
+  <nav id="mobile-bottom-nav" class="md:hidden fixed bottom-2 left-2 right-2 z-30 paper-panel rounded-lg p-1 grid grid-cols-4 gap-1" aria-label="スマホ操作メニュー">
+    <button type="button" data-mobile-tab="filter" class="mobile-nav-btn py-1.5 rounded text-[11px] font-semibold text-neutral-700 flex flex-col items-center justify-center gap-0.5 hover:bg-neutral-100 transition">
+      <i data-lucide="sliders-horizontal" class="w-4 h-4 text-[#111111]"></i>
       <span>54帖・操作</span>
     </button>
-    <button type="button" data-mobile-tab="tour" class="mobile-nav-btn py-1.5 rounded-lg text-[11px] font-semibold text-stone-700 flex flex-col items-center justify-center gap-0.5 hover:bg-stone-100 transition">
-      <i data-lucide="book-open" class="w-4 h-4 text-[#b45309]"></i>
+    <button type="button" data-mobile-tab="tour" class="mobile-nav-btn py-1.5 rounded text-[11px] font-semibold text-neutral-700 flex flex-col items-center justify-center gap-0.5 hover:bg-neutral-100 transition">
+      <i data-lucide="book-open" class="w-4 h-4 text-[#e69900]"></i>
       <span>ガイド</span>
     </button>
-    <button type="button" data-mobile-tab="trivia" class="mobile-nav-btn py-1.5 rounded-lg text-[11px] font-semibold text-stone-700 flex flex-col items-center justify-center gap-0.5 hover:bg-stone-100 transition">
-      <i data-lucide="message-square-quote" class="w-4 h-4 text-[#9d174d]"></i>
+    <button type="button" data-mobile-tab="trivia" class="mobile-nav-btn py-1.5 rounded text-[11px] font-semibold text-neutral-700 flex flex-col items-center justify-center gap-0.5 hover:bg-neutral-100 transition">
+      <i data-lucide="message-square-quote" class="w-4 h-4 text-[#dd2222]"></i>
       <span>雑学</span>
     </button>
-    <button type="button" data-mobile-tab="detail" class="mobile-nav-btn py-1.5 rounded-lg text-[11px] font-semibold text-stone-700 flex flex-col items-center justify-center gap-0.5 hover:bg-stone-100 transition">
-      <i data-lucide="user" class="w-4 h-4 text-[#007a5a]"></i>
+    <button type="button" data-mobile-tab="detail" class="mobile-nav-btn py-1.5 rounded text-[11px] font-semibold text-neutral-700 flex flex-col items-center justify-center gap-0.5 hover:bg-neutral-100 transition">
+      <i data-lucide="user" class="w-4 h-4 text-[#0066ff]"></i>
       <span>人物詳細</span>
     </button>
   </nav>

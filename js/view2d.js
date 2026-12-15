@@ -30,31 +30,56 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
     const activeSet = new Set(activeChars.map(c => c.id));
     const selNeighbors = state.selectedId ? getNeighbors(state.selectedId, state.visibleRels, state.neighborHops) : null;
 
+    const CARD_W = 136;
+    const CARD_H = 48;
+    const MIN_GAP_X = 160;
+    const GEN_ROW_Y = { 1: 95, 2: 245, 3: 395, 4: 545 };
+
+    // Sort by meaningful house order + 3D X-coordinate, then place along meaningful X axis
     const byGen = { 1: [], 2: [], 3: [], 4: [] };
     activeChars.forEach(c => byGen[c.gen].push(c));
     Object.values(byGen).forEach(arr => {
       arr.sort((a, b) => (HOUSE_ORDER[a.house] - HOUSE_ORDER[b.house]) || (a.pos[0] - b.pos[0]));
     });
 
-    const CARD_W = 136;
-    const CARD_H = 48;
-    const GAP_X = 166;
-    const GEN_ROW_Y = { 1: 90, 2: 245, 3: 400, 4: 555 };
-
-    const pos2d = new Map();
     const activeGens = [1, 2, 3, 4].filter(g => byGen[g].length > 0);
-    const maxCount = Math.max(1, ...activeGens.map(g => byGen[g].length));
-    const totalW = Math.max(760, maxCount * GAP_X + 200);
-    lastTotalW = totalW;
-    const centerX = totalW / 2;
+    const SCALE_X = 46; // maps 3D X (-16.5..+16.8) into ~1530px genealogical span
+    const pos2d = new Map();
 
+    // Resolve horizontal overlaps per generation row while preserving house-column alignment
+    let minX = Infinity;
+    let maxX = -Infinity;
     activeGens.forEach(g => {
       const arr = byGen[g];
-      const rowW = (arr.length - 1) * GAP_X;
+      const xs = arr.map(c => c.pos[0] * SCALE_X);
+      for (let i = 1; i < xs.length; i++) {
+        if (xs[i] - xs[i - 1] < MIN_GAP_X) {
+          xs[i] = xs[i - 1] + MIN_GAP_X;
+        }
+      }
+      // Re-center row shift relative to ideal target positions
+      const idealAvg = arr.reduce((s, c) => s + c.pos[0] * SCALE_X, 0) / Math.max(arr.length, 1);
+      const actualAvg = xs.reduce((s, v) => s + v, 0) / Math.max(xs.length, 1);
+      const shift = idealAvg - actualAvg;
+      for (let i = 0; i < arr.length; i++) {
+        xs[i] += shift;
+        if (i > 0 && xs[i] - xs[i - 1] < MIN_GAP_X) xs[i] = xs[i - 1] + MIN_GAP_X;
+        minX = Math.min(minX, xs[i]);
+        maxX = Math.max(maxX, xs[i]);
+      }
       arr.forEach((c, idx) => {
-        pos2d.set(c.id, { x: centerX - rowW / 2 + idx * GAP_X, y: GEN_ROW_Y[g] });
+        pos2d.set(c.id, { x: xs[idx], y: GEN_ROW_Y[g] });
       });
     });
+
+    if (!Number.isFinite(minX)) { minX = -300; maxX = 300; }
+    const PAD_LEFT = 150;
+    const PAD_RIGHT = 130;
+    const contentSpan = Math.max(520, maxX - minX);
+    const totalW = Math.max(820, contentSpan + PAD_LEFT + PAD_RIGHT);
+    const shiftX = PAD_LEFT - minX + (totalW - PAD_LEFT - PAD_RIGHT - contentSpan) / 2;
+    pos2d.forEach(p => { p.x += shiftX; });
+    lastTotalW = totalW;
 
     const ns = 'http://www.w3.org/2000/svg';
     svg.innerHTML = '';
@@ -77,21 +102,62 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
     });
     svg.appendChild(defs);
 
+    // House column headers (meaningful left-to-right organization)
+    const houseBounds = new Map();
+    activeChars.forEach(c => {
+      const p = pos2d.get(c.id);
+      if (!p) return;
+      if (!houseBounds.has(c.house)) {
+        houseBounds.set(c.house, { min: p.x, max: p.x });
+      } else {
+        const b = houseBounds.get(c.house);
+        b.min = Math.min(b.min, p.x);
+        b.max = Math.max(b.max, p.x);
+      }
+    });
+
+    Object.values(HOUSES)
+      .sort((a, b) => HOUSE_ORDER[a.id] - HOUSE_ORDER[b.id])
+      .forEach((h) => {
+        const b = houseBounds.get(h.id);
+        if (!b) return;
+        const cx = (b.min + b.max) / 2;
+        const bar = document.createElementNS(ns, 'rect');
+        bar.setAttribute('x', String(cx - 32));
+        bar.setAttribute('y', '22');
+        bar.setAttribute('width', '64');
+        bar.setAttribute('height', '4');
+        bar.setAttribute('rx', '2');
+        bar.setAttribute('fill', h.color);
+        svg.appendChild(bar);
+
+        const hTxt = document.createElementNS(ns, 'text');
+        hTxt.setAttribute('x', String(cx));
+        hTxt.setAttribute('y', '42');
+        hTxt.setAttribute('text-anchor', 'middle');
+        hTxt.setAttribute('fill', '#404040');
+        hTxt.setAttribute('font-size', '11');
+        hTxt.setAttribute('font-weight', '700');
+        hTxt.textContent = h.shortName;
+        svg.appendChild(hTxt);
+      });
+
+    // Generation guide lines
     activeGens.forEach(g => {
       const y = GEN_ROW_Y[g];
       const line = document.createElementNS(ns, 'line');
-      line.setAttribute('x1', '40');
-      line.setAttribute('x2', String(totalW - 40));
+      line.setAttribute('x1', '36');
+      line.setAttribute('x2', String(totalW - 36));
       line.setAttribute('y1', String(y));
       line.setAttribute('y2', String(y));
-      line.setAttribute('stroke', '#d6cfc0');
+      line.setAttribute('stroke', '#d4d4d4');
       line.setAttribute('stroke-dasharray', '4,4');
       svg.appendChild(line);
 
       const gText = document.createElementNS(ns, 'text');
-      gText.setAttribute('x', '48');
+      gText.setAttribute('x', '42');
       gText.setAttribute('y', String(y - 32));
-      gText.setAttribute('fill', '#57534e');
+      gText.setAttribute('fill', '#404040');
       gText.setAttribute('font-size', '11');
       gText.setAttribute('font-weight', '600');
       gText.setAttribute('font-family', "'Noto Serif JP', serif");
@@ -158,8 +224,8 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
         pill.setAttribute('y', String(labelY - 8));
         pill.setAttribute('width', String(txtW));
         pill.setAttribute('height', '16');
-        pill.setAttribute('rx', '4');
-        pill.setAttribute('fill', 'rgba(255, 253, 249, 0.96)');
+        pill.setAttribute('rx', '3');
+        pill.setAttribute('fill', '#ffffff');
         pill.setAttribute('stroke', st.color);
         pill.setAttribute('stroke-width', '0.9');
         svg.appendChild(pill);
@@ -168,7 +234,7 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
         txt.setAttribute('x', String(labelX));
         txt.setAttribute('y', String(labelY + 3.5));
         txt.setAttribute('text-anchor', 'middle');
-        txt.setAttribute('fill', '#1c1917');
+        txt.setAttribute('fill', '#111111');
         txt.setAttribute('font-size', '9.5');
         txt.setAttribute('font-weight', '600');
         txt.textContent = e.label;
@@ -196,9 +262,9 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
       rect.setAttribute('class', 'card-bg');
       rect.setAttribute('width', String(CARD_W));
       rect.setAttribute('height', String(CARD_H));
-      rect.setAttribute('rx', '6');
-      rect.setAttribute('fill', isSel ? '#162a45' : '#fffdf9');
-      rect.setAttribute('stroke', isSel || isCmp ? '#162a45' : '#d6cfc0');
+      rect.setAttribute('rx', '4');
+      rect.setAttribute('fill', isSel ? '#111111' : '#ffffff');
+      rect.setAttribute('stroke', isSel || isCmp ? '#111111' : '#d4d4d4');
       rect.setAttribute('stroke-width', isSel || isCmp ? '2' : '1.1');
       if (isDeceased) rect.setAttribute('stroke-dasharray', '4,3');
       else if (isRenounced) rect.setAttribute('stroke-dasharray', '2,2');
@@ -216,7 +282,7 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
       const nameTxt = document.createElementNS(ns, 'text');
       nameTxt.setAttribute('x', '14');
       nameTxt.setAttribute('y', '21');
-      nameTxt.setAttribute('fill', isSel ? '#faf8f4' : '#1c1917');
+      nameTxt.setAttribute('fill', isSel ? '#ffffff' : '#111111');
       nameTxt.setAttribute('font-size', '13');
       nameTxt.setAttribute('font-weight', '700');
       nameTxt.setAttribute('font-family', "'Noto Serif JP', serif");
@@ -232,14 +298,14 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
         tagRect.setAttribute('width', String(tagW));
         tagRect.setAttribute('height', '15');
         tagRect.setAttribute('rx', '3');
-        tagRect.setAttribute('fill', isDeceased ? '#e7e5e4' : '#fef3c7');
+        tagRect.setAttribute('fill', isDeceased ? '#e5e5e5' : '#fef08a');
         g.appendChild(tagRect);
 
         const tagLabel = document.createElementNS(ns, 'text');
         tagLabel.setAttribute('x', String(CARD_W - tagW / 2 - 6));
         tagLabel.setAttribute('y', '17');
         tagLabel.setAttribute('text-anchor', 'middle');
-        tagLabel.setAttribute('fill', isDeceased ? '#44403c' : '#78350f');
+        tagLabel.setAttribute('fill', '#111111');
         tagLabel.setAttribute('font-size', '9');
         tagLabel.setAttribute('font-weight', '700');
         tagLabel.textContent = tagText;
@@ -249,7 +315,7 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
       const subTxt = document.createElementNS(ns, 'text');
       subTxt.setAttribute('x', '14');
       subTxt.setAttribute('y', '37');
-      subTxt.setAttribute('fill', isSel ? '#cbd5e1' : '#57534e');
+      subTxt.setAttribute('fill', isSel ? '#d4d4d4' : '#525252');
       subTxt.setAttribute('font-size', '9.5');
       subTxt.textContent = house.name;
       g.appendChild(subTxt);
@@ -274,7 +340,7 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
     const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
     bg.setAttribute('width', '100%');
     bg.setAttribute('height', '100%');
-    bg.setAttribute('fill', '#f3efe6');
+    bg.setAttribute('fill', '#f5f5f5');
     clone.insertBefore(bg, clone.firstChild);
     return new XMLSerializer().serializeToString(clone);
   }
@@ -307,7 +373,7 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
       canvas.width = lastTotalW * scale;
       canvas.height = CONTENT_H * scale;
       const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#f3efe6';
+      ctx.fillStyle = '#f5f5f5';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(svgUrl);

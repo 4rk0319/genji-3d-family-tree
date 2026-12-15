@@ -1,4 +1,4 @@
-import { HOUSES, REL_STYLES, GEN_SHORT_NAMES } from './data/palette.js';
+import { HOUSES, HOUSE_ORDER, REL_STYLES, GEN_SHORT_NAMES } from './data/palette.js';
 import { CHARACTERS, charMap, BEGINNER_IDS, CHAR_ROLES, CHAR_TRIVIA, getCharacterLifeStatus } from './data/characters.js';
 import { EDGES, getNeighbors, computeCompareDetails } from './data/edges.js';
 import { CHAPTERS, charFirstChapter } from './data/chapters.js';
@@ -304,10 +304,10 @@ import { initView2D } from './view2d.js';
       const chLabel = `第${String(state.activeChapter).padStart(2, '0')}帖時点`;
       if (status === 'deceased') {
         statusPill.textContent = `${chLabel}：逝去`;
-        statusPill.className = 'inline-block text-[10.5px] font-semibold px-2 py-0.5 rounded bg-stone-200 text-stone-800 border border-dashed border-stone-400';
+        statusPill.className = 'inline-block text-[10.5px] font-semibold px-2 py-0.5 rounded bg-neutral-200 text-neutral-800 border border-dashed border-neutral-500';
       } else {
         statusPill.textContent = `${chLabel}：出家`;
-        statusPill.className = 'inline-block text-[10.5px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-700/40';
+        statusPill.className = 'inline-block text-[10.5px] font-semibold px-2 py-0.5 rounded bg-yellow-100 text-neutral-900 border border-[#e69900]';
       }
     } else {
       statusPill.classList.add('hidden');
@@ -379,11 +379,11 @@ import { initView2D } from './view2d.js';
         if (!other) return;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'px-2 py-1 rounded bg-[#fffdf9] hover:bg-stone-100 border border-[#d6cfc0] hover:border-[#162a45] text-left transition flex items-center gap-1.5';
+        btn.className = 'px-2 py-1 rounded bg-white hover:bg-neutral-100 border border-[#d4d4d4] hover:border-[#111111] text-left transition flex items-center gap-1.5';
         btn.innerHTML = `
           <span class="w-2 h-2 rounded-full shrink-0" style="background:${HOUSES[other.house].color}"></span>
-          <span class="text-xs font-medium text-stone-900">${other.name}</span>
-          <span class="text-[10px] text-stone-500">${item.label}</span>
+          <span class="text-xs font-medium text-neutral-900">${other.name}</span>
+          <span class="text-[10px] text-neutral-500">${item.label}</span>
         `;
         btn.addEventListener('click', () => selectCharacter(other.id, true));
         list.appendChild(btn);
@@ -398,28 +398,30 @@ import { initView2D } from './view2d.js';
   // HOUSE LEGEND, PRESETS, SHARE, HOPS
   // ==========================================
   const houseLegendEl = document.getElementById('house-legend');
-  Object.values(HOUSES).forEach(h => {
-    const count = CHARACTERS.filter(c => c.house === h.id).length;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.dataset.house = h.id;
-    btn.className = 'house-pill w-full flex items-center justify-between px-2.5 py-1.5 rounded bg-[#faf8f4] border border-[#e5dfd3] hover:border-[#a89f8d] transition text-left';
-    btn.innerHTML = `
-      <span class="flex items-center gap-2 text-xs text-stone-800">
-        <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:${h.color}"></span>
-        <span>${h.name}</span>
-      </span>
-      <span class="text-[10.5px] text-stone-500">${count}名</span>
-    `;
-    btn.addEventListener('click', () => {
-      clearCompareState();
-      clearTourState();
-      state.focusSecretMode = false;
-      state.activeHouse = (state.activeHouse === h.id) ? null : h.id;
-      updateVisibility();
+  Object.values(HOUSES)
+    .sort((a, b) => HOUSE_ORDER[a.id] - HOUSE_ORDER[b.id])
+    .forEach(h => {
+      const count = CHARACTERS.filter(c => c.house === h.id).length;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.house = h.id;
+      btn.className = 'house-pill w-full flex items-center justify-between px-2.5 py-1.5 rounded bg-white border border-[#e5e5e5] hover:border-[#737373] transition text-left';
+      btn.innerHTML = `
+        <span class="flex items-center gap-2 text-xs text-neutral-800">
+          <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:${h.color}"></span>
+          <span>${h.name}</span>
+        </span>
+        <span class="text-[10.5px] text-neutral-500">${count}名</span>
+      `;
+      btn.addEventListener('click', () => {
+        clearCompareState();
+        clearTourState();
+        state.focusSecretMode = false;
+        state.activeHouse = (state.activeHouse === h.id) ? null : h.id;
+        updateVisibility();
+      });
+      houseLegendEl.appendChild(btn);
     });
-    houseLegendEl.appendChild(btn);
-  });
 
   document.getElementById('clear-house-btn').addEventListener('click', () => {
     state.activeHouse = null;
@@ -485,8 +487,8 @@ import { initView2D } from './view2d.js';
     document.querySelectorAll('[data-hop-val]').forEach(btn => {
       const active = Number(btn.dataset.hopVal) === state.neighborHops;
       btn.className = active
-        ? 'py-1 px-2 rounded text-[10.5px] font-semibold bg-[#162a45] text-[#faf8f4] transition'
-        : 'py-1 px-2 rounded text-[10.5px] font-medium text-stone-600 hover:text-stone-900 transition';
+        ? 'py-1 px-2 rounded text-[10.5px] font-semibold bg-[#111111] text-white transition'
+        : 'py-1 px-2 rounded text-[10.5px] font-medium text-neutral-600 hover:text-neutral-900 transition';
     });
   }
   document.querySelectorAll('[data-hop-val]').forEach(btn => {
@@ -569,11 +571,11 @@ import { initView2D } from './view2d.js';
 
     const isFocus = state.chapterMode === 'focus';
     modeFocusBtn.className = isFocus
-      ? 'py-1 rounded text-[10.5px] font-semibold bg-[#162a45] text-[#faf8f4] transition'
-      : 'py-1 rounded text-[10.5px] font-medium text-stone-600 hover:text-stone-900 transition';
+      ? 'py-1 rounded text-[10.5px] font-semibold bg-[#111111] text-white transition'
+      : 'py-1 rounded text-[10.5px] font-medium text-neutral-600 hover:text-neutral-900 transition';
     modeCumulBtn.className = !isFocus
-      ? 'py-1 rounded text-[10.5px] font-semibold bg-[#162a45] text-[#faf8f4] transition'
-      : 'py-1 rounded text-[10.5px] font-medium text-stone-600 hover:text-stone-900 transition';
+      ? 'py-1 rounded text-[10.5px] font-semibold bg-[#111111] text-white transition'
+      : 'py-1 rounded text-[10.5px] font-medium text-neutral-600 hover:text-neutral-900 transition';
   }
 
   function setChapter(num) {
@@ -654,8 +656,8 @@ import { initView2D } from './view2d.js';
     });
     document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
       const active = state.dockOpen && btn.dataset.mobileTab === state.dockTab;
-      btn.classList.toggle('bg-amber-100', active);
-      btn.classList.toggle('text-stone-900', active);
+      btn.classList.toggle('bg-neutral-200', active);
+      btn.classList.toggle('text-neutral-950', active);
     });
   }
 
@@ -717,21 +719,21 @@ import { initView2D } from './view2d.js';
         aliasHit;
     });
     if (matches.length === 0) {
-      searchResults.innerHTML = '<div class="px-3 py-2 text-xs text-stone-500">該当する人物が見つかりません</div>';
+      searchResults.innerHTML = '<div class="px-3 py-2 text-xs text-neutral-500">該当する人物が見つかりません</div>';
     } else {
       searchResults.innerHTML = '';
       matches.forEach(m => {
         const matchedAlias = (m.aliases || []).find(a => a.toLowerCase().includes(q) && !m.name.includes(q));
         const row = document.createElement('button');
         row.type = 'button';
-        row.className = 'w-full px-3 py-1.5 text-left hover:bg-stone-100 flex items-center justify-between gap-2 text-xs transition';
+        row.className = 'w-full px-3 py-1.5 text-left hover:bg-neutral-100 flex items-center justify-between gap-2 text-xs transition';
         row.innerHTML = `
           <span class="flex items-center gap-2 min-w-0">
             <span class="w-2 h-2 rounded-sm shrink-0" style="background:${HOUSES[m.house].color}"></span>
-            <span class="text-stone-900 font-medium truncate">${m.name}</span>
-            ${matchedAlias ? `<span class="text-[10px] text-[#005A9C] truncate">(${matchedAlias})</span>` : ''}
+            <span class="text-neutral-900 font-medium truncate">${m.name}</span>
+            ${matchedAlias ? `<span class="text-[10px] text-[#0066ff] truncate">(${matchedAlias})</span>` : ''}
           </span>
-          <span class="text-[10px] text-stone-500 shrink-0">${GEN_SHORT_NAMES[m.gen]}</span>
+          <span class="text-[10px] text-neutral-500 shrink-0">${GEN_SHORT_NAMES[m.gen]}</span>
         `;
         row.addEventListener('click', () => {
           selectCharacter(m.id, true);
@@ -771,11 +773,11 @@ import { initView2D } from './view2d.js';
 
   function syncCastButtons() {
     castBeginnerBtn.className = state.beginnerMode
-      ? 'px-2 py-1 rounded text-[11px] sm:text-xs font-semibold bg-[#162a45] text-[#faf8f4] transition whitespace-nowrap'
-      : 'px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-stone-600 hover:text-stone-900 transition whitespace-nowrap';
+      ? 'px-2 py-1 rounded text-[11px] sm:text-xs font-semibold bg-[#111111] text-white transition whitespace-nowrap'
+      : 'px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-neutral-600 hover:text-neutral-900 transition whitespace-nowrap';
     castAllBtn.className = !state.beginnerMode
-      ? 'px-2 py-1 rounded text-[11px] sm:text-xs font-semibold bg-[#162a45] text-[#faf8f4] transition whitespace-nowrap'
-      : 'px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-stone-600 hover:text-stone-900 transition whitespace-nowrap';
+      ? 'px-2 py-1 rounded text-[11px] sm:text-xs font-semibold bg-[#111111] text-white transition whitespace-nowrap'
+      : 'px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-neutral-600 hover:text-neutral-900 transition whitespace-nowrap';
   }
 
   castBeginnerBtn.addEventListener('click', () => {
@@ -820,8 +822,8 @@ import { initView2D } from './view2d.js';
       dot.type = 'button';
       dot.title = s.title;
       dot.className = i === state.tourStep
-        ? 'w-4 h-1.5 rounded-full bg-[#b45309] transition-all'
-        : 'w-1.5 h-1.5 rounded-full bg-stone-300 hover:bg-stone-500 transition-all';
+        ? 'w-4 h-1.5 rounded-full bg-[#111111] transition-all'
+        : 'w-1.5 h-1.5 rounded-full bg-neutral-300 hover:bg-neutral-500 transition-all';
       dot.addEventListener('click', () => goToTourStep(i));
       tourDots.appendChild(dot);
     });
@@ -948,11 +950,11 @@ import { initView2D } from './view2d.js';
       const c = charMap.get(id);
       if (!c) return;
       const chip = document.createElement('span');
-      chip.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#fffdf9] border border-[#a89f8d] text-[11px] text-stone-900';
+      chip.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-[#737373] text-[11px] text-neutral-900';
       chip.innerHTML = `<span class="w-2 h-2 rounded-sm" style="background:${HOUSES[c.house].color}"></span><span>${c.name}</span>`;
       const xBtn = document.createElement('button');
       xBtn.type = 'button';
-      xBtn.className = 'text-stone-500 hover:text-stone-900 ml-0.5';
+      xBtn.className = 'text-neutral-500 hover:text-neutral-950 ml-0.5';
       xBtn.textContent = '×';
       xBtn.addEventListener('click', () => removeCompareId(id));
       chip.appendChild(xBtn);
@@ -971,7 +973,7 @@ import { initView2D } from './view2d.js';
         comparePathsEl.classList.remove('hidden');
         details.pathSummaries.forEach(line => {
           const item = document.createElement('div');
-          item.className = 'px-2 py-1 rounded bg-[#fffdf9] border border-[#d6cfc0] text-[10.5px] text-stone-800 leading-snug';
+          item.className = 'px-2 py-1 rounded bg-white border border-[#d4d4d4] text-[10.5px] text-neutral-800 leading-snug';
           item.textContent = line;
           comparePathsEl.appendChild(item);
         });
@@ -1052,11 +1054,11 @@ import { initView2D } from './view2d.js';
     });
 
     view3dBtn.className = !is2d
-      ? 'px-2 py-1 rounded text-[11px] sm:text-xs font-semibold bg-[#162a45] text-[#faf8f4] transition whitespace-nowrap'
-      : 'px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-stone-600 hover:text-stone-900 transition whitespace-nowrap';
+      ? 'px-2 py-1 rounded text-[11px] sm:text-xs font-semibold bg-[#111111] text-white transition whitespace-nowrap'
+      : 'px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-neutral-600 hover:text-neutral-900 transition whitespace-nowrap';
     view2dBtn.className = is2d
-      ? 'px-2 py-1 rounded text-[11px] sm:text-xs font-semibold bg-[#162a45] text-[#faf8f4] transition whitespace-nowrap'
-      : 'px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-stone-600 hover:text-stone-900 transition whitespace-nowrap';
+      ? 'px-2 py-1 rounded text-[11px] sm:text-xs font-semibold bg-[#111111] text-white transition whitespace-nowrap'
+      : 'px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-neutral-600 hover:text-neutral-900 transition whitespace-nowrap';
 
     if (shouldUpdate) {
       if (is2d) {
