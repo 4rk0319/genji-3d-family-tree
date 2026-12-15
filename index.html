@@ -159,6 +159,46 @@
       background: rgba(255, 255, 255, 0.14);
       border-color: rgba(255, 255, 255, 0.55);
     }
+
+    .dock-tab-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      color: #e0f2fe;
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+
+    /* Unified Right Dock (Desktop) / Bottom Sheet (Mobile) */
+    #right-dock {
+      position: fixed;
+      z-index: 25;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+
+    @media (min-width: 768px) {
+      #right-dock {
+        top: 64px;
+        right: 12px;
+        bottom: 44px;
+        width: 340px;
+      }
+      #right-dock.dock-closed {
+        transform: translateX(calc(100% + 20px));
+        pointer-events: none;
+      }
+    }
+
+    @media (max-width: 767px) {
+      #right-dock {
+        left: 8px;
+        right: 8px;
+        bottom: 58px;
+        max-height: 52vh;
+        width: auto;
+      }
+      #right-dock.dock-closed {
+        transform: translateY(calc(100% + 72px));
+        pointer-events: none;
+      }
+    }
   </style>
 </head>
 <body>
@@ -168,13 +208,10 @@
   <!-- Projected 2D Labels Layer -->
   <div id="labels-layer"></div>
 
-  <!-- Top Bar: Title + Camera Presets -->
-  <header class="fixed top-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-    <div class="flex items-center gap-2 pointer-events-auto">
-      <button id="toggle-sidebar-btn" type="button" class="glass-panel p-2 rounded-lg text-slate-200 hover:text-white hover:border-slate-400 transition" title="フィルタ・凡例パネルを開閉">
-        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
-      </button>
-      <div class="glass-panel px-2.5 py-1.5 rounded-lg flex items-center gap-2">
+  <!-- Top Bar: Title + Camera Presets (Left-aligned title, unobstructed 3D center-left) -->
+  <header class="fixed top-2.5 left-2.5 right-2.5 z-30 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 pointer-events-none">
+    <div class="flex items-center gap-1.5 pointer-events-auto min-w-0">
+      <div class="glass-panel px-2.5 py-1.5 rounded-lg flex items-center gap-2 shrink-0">
         <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
         <div>
           <h1 class="text-xs sm:text-sm font-bold tracking-wide text-slate-100 leading-tight whitespace-nowrap">源氏物語 3D家系図</h1>
@@ -182,50 +219,70 @@
         </div>
       </div>
       <!-- Beginner vs Full cast switch -->
-      <div class="glass-panel p-0.5 rounded-lg flex items-center gap-0.5" role="group" aria-label="表示人数レベル">
-        <button id="cast-beginner-btn" type="button" class="px-2 py-1 rounded-md text-[11.5px] font-semibold bg-sky-500/25 text-sky-100 border border-sky-400/60 transition whitespace-nowrap" title="物語の骨格となる超主要13名に絞って表示">入門13名</button>
-        <button id="cast-all-btn" type="button" class="px-2 py-1 rounded-md text-[11.5px] font-medium text-slate-300 border border-transparent hover:text-white transition whitespace-nowrap" title="全35名を表示">全体35名</button>
+      <div class="glass-panel p-0.5 rounded-lg flex items-center gap-0.5 shrink-0" role="group" aria-label="表示人数レベル">
+        <button id="cast-beginner-btn" type="button" class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold bg-sky-500/25 text-sky-100 border border-sky-400/60 transition whitespace-nowrap" title="物語の骨格となる超主要13名に絞って表示">入門13名</button>
+        <button id="cast-all-btn" type="button" class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white transition whitespace-nowrap" title="全35名を表示">全体35名</button>
       </div>
-      <button id="toggle-tour-btn" type="button" class="glass-panel px-2 py-1.5 rounded-lg text-[11.5px] font-semibold text-amber-200 border-amber-400/40 hover:border-amber-300 hover:bg-amber-950/40 transition flex items-center gap-1 whitespace-nowrap" title="初学者向け6ステップ解説ツアーを開閉">
+      <!-- Quick dock shortcuts on desktop -->
+      <button id="toggle-tour-btn" type="button" class="hidden md:flex glass-panel px-2 py-1.5 rounded-lg text-xs font-semibold text-amber-200 border-amber-400/40 hover:border-amber-300 hover:bg-amber-950/40 transition items-center gap-1 whitespace-nowrap" title="初学者向け6ステップ解説ツアー">
         <i data-lucide="book-open" class="w-3.5 h-3.5 text-amber-400"></i>
         <span>ガイド</span>
       </button>
-      <button id="toggle-trivia-btn" type="button" class="glass-panel px-2 py-1.5 rounded-lg text-[11.5px] font-semibold text-fuchsia-200 border-fuchsia-400/40 hover:border-fuchsia-300 hover:bg-fuchsia-950/40 transition flex items-center gap-1 whitespace-nowrap" title="どうでもいい源氏物語雑学を表示・切り替え">
+      <button id="toggle-trivia-btn" type="button" class="hidden md:flex glass-panel px-2 py-1.5 rounded-lg text-xs font-semibold text-fuchsia-200 border-fuchsia-400/40 hover:border-fuchsia-300 hover:bg-fuchsia-950/40 transition items-center gap-1 whitespace-nowrap" title="どうでもいい源氏物語雑学">
         <i data-lucide="message-square-quote" class="w-3.5 h-3.5 text-fuchsia-300"></i>
         <span>雑学</span>
       </button>
     </div>
 
-    <!-- Camera Presets -->
-    <nav class="glass-panel p-1 rounded-lg flex items-center gap-1 overflow-x-auto max-w-full pointer-events-auto custom-scroll" aria-label="カメラ視点プリセット">
-      <button type="button" data-preset="overview" class="preset-btn active px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">俯瞰</button>
-      <button type="button" data-preset="front" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">正面（世代）</button>
-      <button type="button" data-preset="top" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">真上（派閥）</button>
-      <button type="button" data-preset="side" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">側面</button>
-      <span class="w-px h-4 bg-slate-700 mx-0.5 shrink-0"></span>
-      <button type="button" data-preset="genji" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">光源氏</button>
-      <button type="button" data-preset="uji" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">宇治十帖</button>
-      <button type="button" data-preset="secret" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium text-fuchsia-300 border border-transparent hover:text-fuchsia-100 hover:bg-fuchsia-950/60 transition whitespace-nowrap">密通の連鎖</button>
-      <span class="w-px h-4 bg-slate-700 mx-0.5 shrink-0"></span>
-      <button id="autorotate-btn" type="button" class="px-2 py-1 rounded-md text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition flex items-center gap-1 whitespace-nowrap" title="自動回転の切り替え">
-        <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
-        <span class="hidden md:inline">回転</span>
+    <!-- Camera Presets + Right Dock Toggle -->
+    <div class="flex items-center gap-1.5 max-w-full pointer-events-auto">
+      <nav class="glass-panel p-1 rounded-lg flex items-center gap-1 overflow-x-auto max-w-full custom-scroll" aria-label="カメラ視点プリセット">
+        <button type="button" data-preset="overview" class="preset-btn active px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">俯瞰</button>
+        <button type="button" data-preset="front" class="preset-btn px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">正面</button>
+        <button type="button" data-preset="top" class="preset-btn px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">真上</button>
+        <button type="button" data-preset="side" class="preset-btn px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">側面</button>
+        <span class="w-px h-4 bg-slate-700 mx-0.5 shrink-0"></span>
+        <button type="button" data-preset="genji" class="preset-btn px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">光源氏</button>
+        <button type="button" data-preset="uji" class="preset-btn px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">宇治十帖</button>
+        <button type="button" data-preset="secret" class="preset-btn px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-fuchsia-300 border border-transparent hover:text-fuchsia-100 hover:bg-fuchsia-950/60 transition whitespace-nowrap">密通</button>
+        <span class="w-px h-4 bg-slate-700 mx-0.5 shrink-0"></span>
+        <button id="autorotate-btn" type="button" class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition flex items-center gap-1 whitespace-nowrap" title="自動回転の切り替え">
+          <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+          <span class="hidden lg:inline">回転</span>
+        </button>
+        <button id="reset-view-btn" type="button" class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition flex items-center gap-1 whitespace-nowrap" title="選択解除と視点リセット">
+          <i data-lucide="refresh-ccw" class="w-3.5 h-3.5"></i>
+        </button>
+      </nav>
+      <button id="toggle-sidebar-btn" type="button" class="hidden md:flex glass-panel p-2 rounded-lg text-slate-200 hover:text-white hover:border-slate-400 transition shrink-0" title="右パネルを開閉">
+        <i data-lucide="panel-right" class="w-4 h-4"></i>
       </button>
-      <button id="reset-view-btn" type="button" class="px-2 py-1 rounded-md text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition flex items-center gap-1 whitespace-nowrap" title="選択解除と視点リセット">
-        <i data-lucide="refresh-ccw" class="w-3.5 h-3.5"></i>
-      </button>
-    </nav>
+    </div>
   </header>
 
-  <!-- Left Control Drawer -->
-  <aside id="control-sidebar" class="fixed top-16 left-3 bottom-12 w-72 max-w-[calc(100vw-24px)] z-20 glass-panel rounded-xl flex flex-col overflow-hidden transition-transform duration-200">
-    <div class="p-3.5 space-y-4 overflow-y-auto custom-scroll flex-1">
+  <!-- Unified Right Dock (Desktop) / Bottom Sheet (Mobile) -->
+  <aside id="right-dock" class="glass-panel rounded-xl flex flex-col overflow-hidden">
+    <!-- Dock Tab Header -->
+    <div class="px-2 pt-2 pb-1.5 border-b border-slate-800 bg-slate-950/60 flex items-center justify-between gap-1 shrink-0">
+      <div class="grid grid-cols-4 gap-1 flex-1" role="tablist" aria-label="操作タブ">
+        <button type="button" data-dock-tab="filter" class="dock-tab-btn active px-1.5 py-1.5 rounded-lg text-[11px] font-semibold border border-transparent text-slate-300 hover:text-white transition truncate">操作</button>
+        <button type="button" data-dock-tab="tour" class="dock-tab-btn px-1.5 py-1.5 rounded-lg text-[11px] font-semibold border border-transparent text-amber-200/90 hover:text-amber-100 transition truncate">ガイド</button>
+        <button type="button" data-dock-tab="trivia" class="dock-tab-btn px-1.5 py-1.5 rounded-lg text-[11px] font-semibold border border-transparent text-fuchsia-200/90 hover:text-fuchsia-100 transition truncate">雑学</button>
+        <button type="button" data-dock-tab="detail" id="dock-detail-tab-btn" class="dock-tab-btn px-1.5 py-1.5 rounded-lg text-[11px] font-semibold border border-transparent text-slate-400 hover:text-white transition truncate">人物詳細</button>
+      </div>
+      <button id="close-dock-btn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition shrink-0" title="パネルを閉じる">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <!-- Tab 1: Filter & 54 Chapters (former left sidebar) -->
+    <div id="control-sidebar" class="p-3.5 space-y-4 overflow-y-auto custom-scroll flex-1">
       <!-- Character Search -->
       <div>
         <label for="char-search" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">人物検索・ジャンプ</label>
         <div class="relative">
           <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-          <input id="char-search" type="text" placeholder="例: 光源氏、藤壺、薫、浮舟..." class="w-full bg-slate-900/90 border border-slate-700 rounded-lg pl-8 pr-7 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-400" autocomplete="off" />
+          <input id="char-search" type="text" placeholder="例: 光源氏、藤壺、薫、浮舟..." class="w-full bg-slate-900/90 border border-slate-700 rounded-lg pl-8 pr-7 py-2 md:py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-400" autocomplete="off" />
           <button id="clear-search-btn" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
             <i data-lucide="x" class="w-3.5 h-3.5"></i>
           </button>
@@ -237,10 +294,10 @@
       <div>
         <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">部のフィルタ</div>
         <div class="grid grid-cols-4 gap-1 bg-slate-900/80 p-1 rounded-lg border border-slate-800">
-          <button type="button" data-arc="all" class="arc-btn active py-1 rounded text-[11px] text-slate-300 hover:text-white transition">全体</button>
-          <button type="button" data-arc="1" class="arc-btn py-1 rounded text-[11px] text-slate-300 hover:text-white transition">第一部</button>
-          <button type="button" data-arc="2" class="arc-btn py-1 rounded text-[11px] text-slate-300 hover:text-white transition">第二部</button>
-          <button type="button" data-arc="3" class="arc-btn py-1 rounded text-[11px] text-slate-300 hover:text-white transition">宇治十帖</button>
+          <button type="button" data-arc="all" class="arc-btn active py-1.5 md:py-1 rounded text-[11px] text-slate-300 hover:text-white transition">全体</button>
+          <button type="button" data-arc="1" class="arc-btn py-1.5 md:py-1 rounded text-[11px] text-slate-300 hover:text-white transition">第一部</button>
+          <button type="button" data-arc="2" class="arc-btn py-1.5 md:py-1 rounded text-[11px] text-slate-300 hover:text-white transition">第二部</button>
+          <button type="button" data-arc="3" class="arc-btn py-1.5 md:py-1 rounded text-[11px] text-slate-300 hover:text-white transition">宇治十帖</button>
         </div>
       </div>
 
@@ -251,18 +308,18 @@
           <button id="clear-chapter-btn" type="button" class="hidden text-[10.5px] text-sky-400 hover:text-sky-300">解除</button>
         </div>
         <div class="flex items-center gap-1">
-          <button id="prev-chapter-btn" type="button" class="px-2 py-1.5 rounded-lg bg-slate-900/90 border border-slate-700 text-slate-300 hover:text-white hover:border-slate-500 transition disabled:opacity-35" title="前の帖へ">
+          <button id="prev-chapter-btn" type="button" class="px-2.5 py-2 md:px-2 md:py-1.5 rounded-lg bg-slate-900/90 border border-slate-700 text-slate-300 hover:text-white hover:border-slate-500 transition disabled:opacity-35" title="前の帖へ">
             <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
           </button>
-          <select id="chapter-select" class="flex-1 min-w-0 bg-slate-900/90 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-sky-400 cursor-pointer">
+          <select id="chapter-select" class="flex-1 min-w-0 bg-slate-900/90 border border-slate-700 rounded-lg px-2 py-2 md:py-1.5 text-xs text-slate-100 focus:outline-none focus:border-sky-400 cursor-pointer">
             <option value="0">全54帖（指定なし）</option>
           </select>
-          <button id="next-chapter-btn" type="button" class="px-2 py-1.5 rounded-lg bg-slate-900/90 border border-slate-700 text-slate-300 hover:text-white hover:border-slate-500 transition disabled:opacity-35" title="次の帖へ">
+          <button id="next-chapter-btn" type="button" class="px-2.5 py-2 md:px-2 md:py-1.5 rounded-lg bg-slate-900/90 border border-slate-700 text-slate-300 hover:text-white hover:border-slate-500 transition disabled:opacity-35" title="次の帖へ">
             <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
           </button>
         </div>
         <div class="mt-2 px-0.5">
-          <input id="chapter-slider" type="range" min="0" max="54" value="0" class="w-full accent-sky-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg" aria-label="帖スライダー" />
+          <input id="chapter-slider" type="range" min="0" max="54" value="0" class="w-full accent-sky-400 cursor-pointer h-2 md:h-1.5 bg-slate-800 rounded-lg" aria-label="帖スライダー" />
           <div class="flex justify-between text-[9.5px] text-slate-500 mt-0.5">
             <span>全体</span>
             <span>01 桐壺</span>
@@ -284,7 +341,7 @@
         </div>
       </div>
 
-      <!-- Relationship Type Toggles (CUD-accessible: distinct hues + line styles) -->
+      <!-- Relationship Type Toggles -->
       <div>
         <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">関係線の表示（色＋線種）</div>
         <div class="space-y-1.5">
@@ -319,7 +376,7 @@
         </div>
       </div>
 
-      <!-- House Legend (clickable to highlight) -->
+      <!-- House Legend -->
       <div>
         <div class="flex items-center justify-between mb-1.5">
           <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">家系・派閥（クリックで強調）</span>
@@ -341,92 +398,91 @@
       </div>
     </div>
 
-    <!-- Footer stats -->
-    <div class="px-3.5 py-2 border-t border-slate-800 bg-slate-950/60 flex items-center justify-between text-[11px] text-slate-400">
-      <span id="visible-stats">人物 35名 / 関係 63本</span>
+    <!-- Tab 2: Beginner 6-Step Guided Tour -->
+    <section id="tour-card" class="hidden p-3.5 space-y-3 overflow-y-auto custom-scroll flex-1" aria-label="初学者向けストーリーガイド">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 text-[10px] font-bold tracking-wider shrink-0" id="tour-step-badge">導入</span>
+          <h2 class="text-sm font-bold text-slate-100 leading-snug" id="tour-title">30秒でつかむ源氏物語の全体像</h2>
+        </div>
+        <button id="close-tour-btn" type="button" class="hidden" aria-hidden="true"></button>
+      </div>
+      <p class="text-xs leading-relaxed text-slate-200" id="tour-body"></p>
+      <div id="tour-key-point" class="px-3 py-2 rounded-lg bg-slate-900/80 border border-slate-700/80 text-[11.5px] text-sky-200 leading-relaxed"></div>
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800">
+        <div class="flex items-center gap-1.5" id="tour-dots"></div>
+        <div class="flex items-center gap-1.5">
+          <button id="tour-prev-btn" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition disabled:opacity-35">戻る</button>
+          <button id="tour-next-btn" type="button" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">ガイド開始（1/6）</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Quirky Genji Trivia -->
+    <section id="trivia-toast" class="hidden p-3.5 space-y-3 overflow-y-auto custom-scroll flex-1" aria-label="どうでもいい源氏物語雑学">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="px-1.5 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-200 text-[10px] font-bold tracking-wider">どうでもいい雑学</span>
+          <span id="trivia-counter" class="text-[11px] text-slate-400">1 / 18</span>
+        </div>
+        <button id="trivia-close-btn" type="button" class="hidden" aria-hidden="true"></button>
+      </div>
+      <div class="p-3 rounded-xl bg-fuchsia-950/25 border border-fuchsia-400/35">
+        <p id="trivia-text" class="text-xs leading-relaxed text-slate-100"></p>
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <button id="trivia-jump-btn" type="button" class="hidden px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-sky-300 border border-slate-700 transition">関連人物へ</button>
+        <button id="trivia-next-btn" type="button" class="ml-auto px-3 py-1.5 rounded-lg bg-fuchsia-500/25 hover:bg-fuchsia-500/40 text-xs font-semibold text-fuchsia-100 border border-fuchsia-400/40 transition">次の雑学へ</button>
+      </div>
+      <div class="pt-2 border-t border-slate-800">
+        <div class="text-[10.5px] font-semibold text-slate-400 mb-1.5">雑学インデックス</div>
+        <div id="trivia-index-list" class="space-y-1"></div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Character Detail Panel -->
+    <section id="detail-panel" class="hidden p-3.5 space-y-3 overflow-y-auto custom-scroll flex-1" aria-live="polite">
+      <div id="detail-empty" class="text-xs text-slate-400 py-8 text-center">
+        3D空間上の人物（球体や名前）をタップ・クリックすると、関係と詳細が表示されます。
+      </div>
+      <div id="detail-content" class="hidden space-y-3">
+        <div class="pb-2.5 border-b border-slate-800 flex items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="detail-house-dot" class="w-2.5 h-2.5 rounded-full shrink-0"></span>
+              <h2 id="detail-name" class="text-base font-bold text-white leading-tight"></h2>
+              <span id="detail-reading" class="text-xs text-slate-400"></span>
+            </div>
+            <div id="detail-role" class="mt-1 text-xs font-semibold text-amber-300"></div>
+            <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
+              <span id="detail-house" class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-200 border border-slate-700"></span>
+              <span id="detail-gen" class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-300"></span>
+              <span id="detail-part" class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-300"></span>
+            </div>
+          </div>
+          <button id="close-detail-btn" type="button" class="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition" title="選択解除">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <p id="detail-bio" class="text-xs leading-relaxed text-slate-200"></p>
+        <div id="detail-trivia-box" class="hidden p-2.5 rounded-lg bg-fuchsia-950/30 border border-dashed border-fuchsia-400/40">
+          <div class="text-[10px] font-bold tracking-wider text-fuchsia-300 mb-0.5">どうでもいい豆知識</div>
+          <p id="detail-trivia" class="text-[11px] leading-relaxed text-slate-200"></p>
+        </div>
+        <div id="detail-relations" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- Dock Footer stats -->
+    <div class="px-3.5 py-2 border-t border-slate-800 bg-slate-950/60 flex items-center justify-between text-[11px] text-slate-400 shrink-0">
+      <span id="visible-stats">人物 13名 / 関係 19本</span>
       <span class="text-slate-500">CUD配色対応</span>
     </div>
   </aside>
 
-  <!-- Top-Right Floating Trivia Toast -->
-  <div id="trivia-toast" class="fixed top-16 right-3 z-20 w-[calc(100vw-24px)] sm:w-96 glass-panel rounded-xl border border-fuchsia-400/40 px-3.5 py-2.5 shadow-xl">
-    <div class="flex items-start justify-between gap-2">
-      <div class="flex items-center gap-1.5 min-w-0">
-        <span class="px-1.5 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-200 text-[10px] font-bold tracking-wider shrink-0">どうでもいい雑学</span>
-        <span id="trivia-counter" class="text-[10px] text-slate-400 shrink-0">1 / 18</span>
-      </div>
-      <div class="flex items-center gap-1 shrink-0">
-        <button id="trivia-jump-btn" type="button" class="hidden px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10.5px] font-medium text-sky-300 transition">関連人物へ</button>
-        <button id="trivia-next-btn" type="button" class="px-2 py-0.5 rounded bg-fuchsia-500/25 hover:bg-fuchsia-500/40 text-[10.5px] font-semibold text-fuchsia-100 border border-fuchsia-400/40 transition">次の雑学</button>
-        <button id="trivia-close-btn" type="button" class="p-0.5 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition" title="雑学を閉じる">
-          <i data-lucide="x" class="w-3.5 h-3.5"></i>
-        </button>
-      </div>
-    </div>
-    <p id="trivia-text" class="mt-1.5 text-xs leading-relaxed text-slate-100"></p>
-  </div>
-
-  <!-- Right / Bottom Detail Panel (shown when a character is selected) -->
-  <section id="detail-panel" class="hidden fixed right-3 bottom-12 sm:top-16 sm:bottom-auto w-[calc(100vw-24px)] sm:w-80 max-h-[52vh] sm:max-h-[calc(100vh-116px)] z-30 glass-panel rounded-xl flex flex-col overflow-hidden" aria-live="polite">
-    <div class="p-3.5 border-b border-slate-800 flex items-start justify-between gap-2">
-      <div>
-        <div class="flex items-center gap-2 flex-wrap">
-          <span id="detail-house-dot" class="w-2.5 h-2.5 rounded-full shrink-0"></span>
-          <h2 id="detail-name" class="text-base font-bold text-white leading-tight"></h2>
-          <span id="detail-reading" class="text-xs text-slate-400"></span>
-        </div>
-        <div id="detail-role" class="mt-1 text-xs font-semibold text-amber-300"></div>
-        <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
-          <span id="detail-house" class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-200 border border-slate-700"></span>
-          <span id="detail-gen" class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-300"></span>
-          <span id="detail-part" class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-300"></span>
-        </div>
-      </div>
-      <button id="close-detail-btn" type="button" class="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition" title="詳細を閉じる">
-        <i data-lucide="x" class="w-4 h-4"></i>
-      </button>
-    </div>
-    <div class="p-3.5 overflow-y-auto custom-scroll space-y-3">
-      <p id="detail-bio" class="text-xs leading-relaxed text-slate-200"></p>
-      <div id="detail-trivia-box" class="hidden p-2.5 rounded-lg bg-fuchsia-950/30 border border-dashed border-fuchsia-400/40">
-        <div class="text-[10px] font-bold tracking-wider text-fuchsia-300 mb-0.5">どうでもいい豆知識</div>
-        <p id="detail-trivia" class="text-[11px] leading-relaxed text-slate-200"></p>
-      </div>
-      <div id="detail-relations" class="space-y-2.5"></div>
-    </div>
-  </section>
-
-  <!-- Beginner 6-Step Guided Tour Card -->
-  <section id="tour-card" class="fixed right-3 bottom-12 z-20 w-[calc(100vw-24px)] sm:w-96 glass-panel rounded-xl overflow-hidden border border-amber-400/35" aria-label="初学者向けストーリーガイド">
-    <div class="px-3.5 py-2.5 bg-slate-900/75 border-b border-slate-800 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2 min-w-0">
-        <span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 text-[10px] font-bold tracking-wider shrink-0" id="tour-step-badge">導入</span>
-        <h2 class="text-xs font-bold text-slate-100 truncate" id="tour-title">30秒でつかむ源氏物語の全体像</h2>
-      </div>
-      <button id="close-tour-btn" type="button" class="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition shrink-0" title="ガイドを閉じる">
-        <i data-lucide="x" class="w-3.5 h-3.5"></i>
-      </button>
-    </div>
-    <div class="p-3.5 space-y-2.5">
-      <p class="text-xs leading-relaxed text-slate-200" id="tour-body">
-        源氏物語は大きく<strong>「光源氏の栄華と苦悩（前半）」</strong>と<strong>「次世代・薫と匂宮の宇治十帖（後半）」</strong>の2つの時代でできています。まずは主要13名に絞って表示中。下のボタンで6段階の物語を立体カメラで辿れます。
-      </p>
-      <div id="tour-key-point" class="px-2.5 py-1.5 rounded-lg bg-slate-900/80 border border-slate-700/80 text-[11px] text-sky-200 leading-snug">
-        見方のコツ：上が親世代、下が子世代。ピンクの点線は物語を動かす「秘密の恋（密通）」です。
-      </div>
-      <div class="flex items-center justify-between gap-2 pt-1">
-        <div class="flex items-center gap-1" id="tour-dots"></div>
-        <div class="flex items-center gap-1.5">
-          <button id="tour-prev-btn" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition disabled:opacity-35">戻る</button>
-          <button id="tour-next-btn" type="button" class="px-3 py-1 rounded-md text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">次へ（1/6）</button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Bottom Control Hint -->
-  <div class="fixed bottom-3 left-3 right-3 z-10 flex items-center justify-between pointer-events-none">
-    <div class="glass-panel px-3 py-1.5 rounded-lg text-[11px] text-slate-300 pointer-events-auto hidden sm:flex items-center gap-3">
+  <!-- Desktop Bottom-Left Control Hint + Active Filter Badge -->
+  <div class="fixed bottom-3 left-3 z-10 hidden md:flex items-center gap-2 pointer-events-none">
+    <div class="glass-panel px-3 py-1.5 rounded-lg text-[11px] text-slate-300 pointer-events-auto flex items-center gap-3">
       <span><strong class="text-slate-100">左ドラッグ</strong> 360°回転</span>
       <span class="text-slate-600">|</span>
       <span><strong class="text-slate-100">ホイール</strong> 拡大縮小</span>
@@ -440,6 +496,26 @@
       <button id="clear-focus-btn" type="button" class="text-slate-300 hover:text-white underline">全体に戻す</button>
     </div>
   </div>
+
+  <!-- Mobile Bottom Navigation Bar (< 768px) -->
+  <nav id="mobile-bottom-nav" class="md:hidden fixed bottom-2 left-2 right-2 z-30 glass-panel rounded-xl p-1 grid grid-cols-4 gap-1" aria-label="スマホ操作メニュー">
+    <button type="button" data-mobile-tab="filter" class="mobile-nav-btn py-1.5 rounded-lg text-[11px] font-semibold text-slate-200 flex flex-col items-center justify-center gap-0.5 hover:bg-slate-800/80 transition">
+      <i data-lucide="sliders-horizontal" class="w-4 h-4 text-sky-400"></i>
+      <span>54帖・操作</span>
+    </button>
+    <button type="button" data-mobile-tab="tour" class="mobile-nav-btn py-1.5 rounded-lg text-[11px] font-semibold text-amber-200 flex flex-col items-center justify-center gap-0.5 hover:bg-slate-800/80 transition">
+      <i data-lucide="book-open" class="w-4 h-4 text-amber-400"></i>
+      <span>ガイド</span>
+    </button>
+    <button type="button" data-mobile-tab="trivia" class="mobile-nav-btn py-1.5 rounded-lg text-[11px] font-semibold text-fuchsia-200 flex flex-col items-center justify-center gap-0.5 hover:bg-slate-800/80 transition">
+      <i data-lucide="message-square-quote" class="w-4 h-4 text-fuchsia-300"></i>
+      <span>雑学</span>
+    </button>
+    <button type="button" data-mobile-tab="detail" class="mobile-nav-btn py-1.5 rounded-lg text-[11px] font-semibold text-slate-200 flex flex-col items-center justify-center gap-0.5 hover:bg-slate-800/80 transition">
+      <i data-lucide="user" class="w-4 h-4 text-emerald-400"></i>
+      <span>人物詳細</span>
+    </button>
+  </nav>
 
   <script>
     (function () {
@@ -879,6 +955,8 @@
         beginnerMode: true,
         tourStep: 0,
         tourOpen: true,
+        dockOpen: window.innerWidth >= 768,
+        dockTab: 'tour', // 'filter' | 'tour' | 'trivia' | 'detail'
         activeHouse: null,
         visibleRels: { blood: true, romance: true, secret: true, adoptive: true },
         showPlanes: true,
@@ -1534,14 +1612,6 @@
           state.tourStep = 0;
           syncTourUI();
         }
-        if (state.tourOpen) {
-          state.tourOpen = false;
-          syncTourUI();
-        }
-        if (triviaOpen) {
-          triviaOpen = false;
-          renderTrivia();
-        }
 
         if (flyTo) {
           camCtrl.desiredTarget.set(c.pos[0], c.pos[1], c.pos[2]);
@@ -1549,6 +1619,7 @@
         }
 
         renderDetailPanel(c);
+        setDockTab('detail', true);
         updateVisibility();
       }
 
@@ -1560,11 +1631,13 @@
       }
 
       function hideDetailPanel() {
-        document.getElementById('detail-panel').classList.add('hidden');
+        document.getElementById('detail-empty').classList.remove('hidden');
+        document.getElementById('detail-content').classList.add('hidden');
       }
 
       function renderDetailPanel(c) {
-        const panel = document.getElementById('detail-panel');
+        document.getElementById('detail-empty').classList.add('hidden');
+        document.getElementById('detail-content').classList.remove('hidden');
         const house = HOUSES[c.house];
 
         document.getElementById('detail-house-dot').style.backgroundColor = house.color;
@@ -1629,7 +1702,6 @@
           relContainer.appendChild(sec);
         });
 
-        panel.classList.remove('hidden');
       }
 
       // ==========================================
@@ -1834,17 +1906,62 @@
         labelsLayer.style.display = state.showLabels ? 'block' : 'none';
       });
 
-      // Sidebar toggle (auto-collapsed on narrow screens)
-      const sidebar = document.getElementById('control-sidebar');
-      let sidebarOpen = window.innerWidth >= 820;
-      function updateSidebarUI() {
-        sidebar.style.transform = sidebarOpen ? 'translateX(0)' : 'translateX(calc(-100% - 20px))';
+      // Unified Right Dock / Mobile Bottom Sheet Controller
+      const rightDock = document.getElementById('right-dock');
+      const tabFilterEl = document.getElementById('control-sidebar');
+      const tabTourEl = document.getElementById('tour-card');
+      const tabTriviaEl = document.getElementById('trivia-toast');
+      const tabDetailEl = document.getElementById('detail-panel');
+
+      function syncDockUI() {
+        rightDock.classList.toggle('dock-closed', !state.dockOpen);
+        tabFilterEl.classList.toggle('hidden', state.dockTab !== 'filter');
+        tabTourEl.classList.toggle('hidden', state.dockTab !== 'tour');
+        tabTriviaEl.classList.toggle('hidden', state.dockTab !== 'trivia');
+        tabDetailEl.classList.toggle('hidden', state.dockTab !== 'detail');
+
+        document.querySelectorAll('.dock-tab-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.dockTab === state.dockTab);
+        });
+        document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+          const active = state.dockOpen && btn.dataset.mobileTab === state.dockTab;
+          btn.classList.toggle('bg-sky-500/20', active);
+        });
       }
-      updateSidebarUI();
-      document.getElementById('toggle-sidebar-btn').addEventListener('click', () => {
-        sidebarOpen = !sidebarOpen;
-        updateSidebarUI();
+
+      function setDockTab(tab, openDock = true) {
+        state.dockTab = tab;
+        if (openDock) state.dockOpen = true;
+        syncDockUI();
+      }
+
+      document.querySelectorAll('.dock-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => setDockTab(btn.dataset.dockTab, true));
       });
+
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const t = btn.dataset.mobileTab;
+          if (state.dockOpen && state.dockTab === t) {
+            state.dockOpen = false;
+            syncDockUI();
+          } else {
+            setDockTab(t, true);
+          }
+        });
+      });
+
+      document.getElementById('toggle-sidebar-btn').addEventListener('click', () => {
+        state.dockOpen = !state.dockOpen;
+        syncDockUI();
+      });
+
+      document.getElementById('close-dock-btn').addEventListener('click', () => {
+        state.dockOpen = false;
+        syncDockUI();
+      });
+
+      syncDockUI();
 
       // Detail panel close & Clear focus
       document.getElementById('close-detail-btn').addEventListener('click', clearSelection);
@@ -1894,9 +2011,8 @@
               searchInput.value = '';
               clearSearchBtn.classList.add('hidden');
               searchResults.classList.add('hidden');
-              if (window.innerWidth < 820) {
-                sidebarOpen = false;
-                updateSidebarUI();
+              if (window.innerWidth < 768) {
+                setDockTab('detail', true);
               }
             });
             searchResults.appendChild(row);
@@ -2061,7 +2177,6 @@
       });
 
       function syncTourUI() {
-        tourCard.classList.toggle('hidden', !state.tourOpen);
         const step = TOUR_STEPS[state.tourStep];
         tourStepBadge.textContent = step.badge;
         tourTitle.textContent = step.title;
@@ -2092,6 +2207,7 @@
 
       function goToTourStep(idx) {
         state.tourOpen = true;
+        setDockTab('tour', true);
         state.tourStep = Math.max(0, Math.min(TOUR_STEPS.length - 1, idx));
         state.selectedId = null;
         state.focusSecretMode = false;
@@ -2113,21 +2229,17 @@
       }
 
       toggleTourBtn.addEventListener('click', () => {
-        state.tourOpen = !state.tourOpen;
-        if (state.tourOpen) {
-          hideDetailPanel();
-          state.selectedId = null;
+        if (state.dockOpen && state.dockTab === 'tour') {
+          state.dockOpen = false;
+          syncDockUI();
         } else {
-          state.tourStep = 0;
+          setDockTab('tour', true);
         }
-        syncTourUI();
-        updateVisibility();
       });
 
       closeTourBtn.addEventListener('click', () => {
-        state.tourOpen = false;
         state.tourStep = 0;
-        syncTourUI();
+        setDockTab('filter', true);
         updateVisibility();
       });
 
@@ -2139,11 +2251,11 @@
         if (state.tourStep < TOUR_STEPS.length - 1) {
           goToTourStep(state.tourStep + 1);
         } else {
-          state.tourOpen = false;
           state.tourStep = 0;
           state.beginnerMode = false;
           syncCastButtons();
           syncTourUI();
+          setDockTab('filter', window.innerWidth >= 768);
           setCameraPreset('overview');
           updateVisibility();
         }
@@ -2164,6 +2276,8 @@
       let triviaIdx = 0;
       let triviaOpen = true;
 
+      const triviaIndexList = document.getElementById('trivia-index-list');
+
       function renderTrivia() {
         const item = TRIVIA_LIST[triviaIdx];
         triviaText.textContent = item.text;
@@ -2174,7 +2288,20 @@
         } else {
           triviaJumpBtn.classList.add('hidden');
         }
-        triviaToast.classList.toggle('hidden', !triviaOpen);
+        triviaIndexList.innerHTML = '';
+        TRIVIA_LIST.forEach((t, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = i === triviaIdx
+            ? 'w-full text-left px-2.5 py-1.5 rounded-lg bg-fuchsia-500/20 border border-fuchsia-400/40 text-[11px] text-fuchsia-100 truncate'
+            : 'w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-900/60 hover:bg-slate-800 border border-transparent text-[11px] text-slate-400 hover:text-slate-200 truncate transition';
+          btn.textContent = `${i + 1}. ${t.text}`;
+          btn.addEventListener('click', () => {
+            triviaIdx = i;
+            renderTrivia();
+          });
+          triviaIndexList.appendChild(btn);
+        });
       }
 
       triviaNextBtn.addEventListener('click', () => {
@@ -2194,19 +2321,16 @@
       });
 
       triviaCloseBtn.addEventListener('click', () => {
-        triviaOpen = false;
-        renderTrivia();
+        setDockTab('filter', true);
       });
 
       toggleTriviaBtn.addEventListener('click', () => {
-        if (!triviaOpen) {
-          triviaOpen = true;
-          hideDetailPanel();
-          state.selectedId = null;
-          updateVisibility();
+        if (state.dockOpen && state.dockTab === 'trivia') {
+          triviaIdx = (triviaIdx + 1) % TRIVIA_LIST.length;
+          renderTrivia();
+        } else {
+          setDockTab('trivia', true);
         }
-        triviaIdx = (triviaIdx + 1) % TRIVIA_LIST.length;
-        renderTrivia();
       });
 
       renderTrivia();
