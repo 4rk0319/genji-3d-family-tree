@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>源氏物語 3D立体家系図</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -233,15 +233,11 @@
   <!-- 2D Planar Family Tree View (Cross-section / Flat Genealogy) -->
   <div id="plane-2d-container" class="hidden" aria-label="平面家系図ビュー">
     <svg id="plane-2d-svg" class="w-full h-full block"></svg>
-    <button id="plane-fit-btn" type="button" class="fixed bottom-16 md:bottom-4 left-3 z-20 glass-panel px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-200 hover:text-white border border-slate-700 hover:border-slate-400 transition flex items-center gap-1.5">
-      <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-sky-400"></i>
-      <span>全体フィット</span>
-    </button>
   </div>
 
   <!-- Top Bar: Title + Camera Presets (Left-aligned title, unobstructed 3D center-left) -->
   <header class="fixed top-2.5 left-2.5 right-2.5 z-30 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 pointer-events-none">
-    <div class="flex items-center gap-1.5 pointer-events-auto min-w-0">
+    <div class="flex flex-wrap items-center gap-1.5 pointer-events-auto max-w-full">
       <div class="glass-panel px-2.5 py-1.5 rounded-lg flex items-center gap-2 shrink-0">
         <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
         <h1 class="text-xs sm:text-sm font-bold tracking-wide text-slate-100 leading-tight whitespace-nowrap">源氏物語 3D家系図</h1>
@@ -261,18 +257,22 @@
     <!-- Camera Presets + Right Dock Toggle -->
     <div class="flex items-center gap-1.5 max-w-full pointer-events-auto">
       <nav class="glass-panel p-1 rounded-lg flex items-center gap-1 overflow-x-auto max-w-full custom-scroll" aria-label="カメラ視点プリセット">
-        <button type="button" data-preset="overview" class="preset-btn active px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">俯瞰</button>
-        <button type="button" data-preset="front" class="preset-btn px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">正面</button>
-        <button type="button" data-preset="top" class="preset-btn px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">真上</button>
-        <button type="button" data-preset="side" class="preset-btn px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">側面</button>
-        <span class="w-px h-4 bg-slate-700 mx-0.5 shrink-0"></span>
+        <button type="button" data-preset="overview" class="preset-btn cam-3d-only active px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">俯瞰</button>
+        <button type="button" data-preset="front" class="preset-btn cam-3d-only px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">正面</button>
+        <button type="button" data-preset="top" class="preset-btn cam-3d-only px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">真上</button>
+        <button type="button" data-preset="side" class="preset-btn cam-3d-only px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">側面</button>
+        <span class="cam-3d-only w-px h-4 bg-slate-700 mx-0.5 shrink-0"></span>
         <button type="button" data-preset="genji" class="preset-btn px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">光源氏</button>
         <button type="button" data-preset="uji" class="preset-btn px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">宇治十帖</button>
         <button type="button" data-preset="secret" class="preset-btn px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-fuchsia-300 border border-transparent hover:text-fuchsia-100 hover:bg-fuchsia-950/60 transition whitespace-nowrap">密通</button>
-        <span class="w-px h-4 bg-slate-700 mx-0.5 shrink-0"></span>
-        <button id="autorotate-btn" type="button" class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition flex items-center gap-1 whitespace-nowrap" title="自動回転の切り替え">
+        <span class="cam-3d-only w-px h-4 bg-slate-700 mx-0.5 shrink-0"></span>
+        <button id="autorotate-btn" type="button" class="cam-3d-only px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition flex items-center gap-1 whitespace-nowrap" title="自動回転の切り替え">
           <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
           <span class="hidden lg:inline">回転</span>
+        </button>
+        <button id="plane-fit-btn" type="button" class="cam-2d-only hidden px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-sky-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition flex items-center gap-1 whitespace-nowrap" title="2D家系図を画面に合わせる">
+          <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+          <span>全体フィット</span>
         </button>
         <button id="reset-view-btn" type="button" class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition flex items-center gap-1 whitespace-nowrap" title="選択解除と視点リセット">
           <i data-lucide="refresh-ccw" class="w-3.5 h-3.5"></i>
@@ -516,10 +516,10 @@
   </aside>
 
   <!-- Active Filter Badge (only shown when a filter/selection is active) -->
-  <div class="fixed bottom-3 left-3 z-10 hidden md:flex items-center pointer-events-none">
-    <div id="active-filter-badge" class="hidden glass-panel px-3 py-1.5 rounded-lg text-[11px] text-sky-300 pointer-events-auto flex items-center gap-2">
-      <span id="active-filter-text"></span>
-      <button id="clear-focus-btn" type="button" class="text-slate-300 hover:text-white underline">解除</button>
+  <div class="fixed bottom-[66px] right-2.5 md:right-auto md:bottom-3 md:left-3 z-20 flex items-center pointer-events-none max-w-[calc(100vw-20px)]">
+    <div id="active-filter-badge" class="hidden glass-panel px-2.5 md:px-3 py-1.5 rounded-lg text-[11px] text-sky-300 pointer-events-auto flex items-center gap-2">
+      <span id="active-filter-text" class="truncate max-w-[200px] sm:max-w-none"></span>
+      <button id="clear-focus-btn" type="button" class="text-slate-300 hover:text-white underline shrink-0">解除</button>
     </div>
   </div>
 
@@ -922,10 +922,10 @@
           badge: 'STEP 6 / 6',
           title: '宇治十帖 — 三姉妹と浮舟の決断',
           body: '宇治に隠棲した八の宮（源氏の異母弟）の三姉妹をめぐり、薫は大君に、匂宮は中君に惹かれます。やがて異母妹・浮舟が現れ、2人の板挟みになった浮舟は苦悩の末に出家して物語は幕を閉じます。',
-          tip: 'ツアー完了！「全体 35名」に切り替えたり、左の「54帖スライダー」を動かして自由に探索してみてください。',
+          tip: 'ツアー完了！「全体35名」に切り替えたり、「操作」タブの「54帖スライダー」を動かして自由に探索してみてください。',
           nodes: ['hachinomiya', 'oigimi', 'nakanokimi', 'ukifune', 'kaoru', 'niou'],
           edgesMode: 'tour',
-          camera: { target: [5.5, -5.5, 10.5], radius: 24, theta: 0.35, phi: 1.15 }
+          camera: { target: [5.5, -3.0, 10.5], radius: 31, theta: 0.35, phi: 1.15 }
         }
       ];
 
@@ -1425,9 +1425,34 @@
         top:      { target: [-1, 0, 2],    radius: 48, theta: 0.0,  phi: 0.14 },
         side:     { target: [0, 0, 1.5],   radius: 46, theta: 1.57, phi: 1.44 },
         genji:    { target: [0, 3.2, 0],   radius: 23, theta: 0.45, phi: 1.15 },
-        uji:      { target: [5.5, -5.5, 10], radius: 24, theta: 0.35, phi: 1.12 },
+        uji:      { target: [5.5, -3.0, 10.5], radius: 31, theta: 0.35, phi: 1.12 },
         secret:   { target: [-2, 1.5, -1.5], radius: 34, theta: 0.4, phi: 1.22 }
       };
+
+      function clearCompareState() {
+        if (state.compareIds.length === 0) return;
+        state.compareIds = [];
+        if (typeof renderCompareUI === 'function') {
+          renderCompareUI();
+        }
+      }
+
+      function clearTourState() {
+        if (state.tourStep === 0) return;
+        state.tourStep = 0;
+        if (typeof syncTourUI === 'function') {
+          syncTourUI();
+        }
+      }
+
+      function ensureFullCastFor(charId) {
+        if (state.beginnerMode && !BEGINNER_IDS.has(charId)) {
+          state.beginnerMode = false;
+          if (typeof syncCastButtons === 'function') {
+            syncCastButtons();
+          }
+        }
+      }
 
       function setCameraPreset(presetKey) {
         const p = PRESETS[presetKey];
@@ -1443,6 +1468,10 @@
         camCtrl.desiredPhi = p.phi;
 
         if (presetKey === 'secret') {
+          clearCompareState();
+          clearTourState();
+          state.beginnerMode = false;
+          if (typeof syncCastButtons === 'function') syncCastButtons();
           state.focusSecretMode = true;
           state.selectedId = null;
           state.activeHouse = null;
@@ -1452,6 +1481,10 @@
           syncArcButtons();
           hideDetailPanel();
         } else if (presetKey === 'uji') {
+          clearCompareState();
+          clearTourState();
+          state.beginnerMode = false;
+          if (typeof syncCastButtons === 'function') syncCastButtons();
           state.focusSecretMode = false;
           state.selectedId = null;
           state.activeHouse = null;
@@ -1461,6 +1494,8 @@
           syncArcButtons();
           hideDetailPanel();
         } else if (presetKey === 'genji') {
+          clearCompareState();
+          clearTourState();
           state.focusSecretMode = false;
           state.activeArc = 'all';
           state.activeChapter = 0;
@@ -1705,17 +1740,18 @@
         if (state.viewMode === '2d' && typeof render2DTree === 'function') {
           render2DTree();
         }
+        if (typeof refreshOverlayLabels === 'function') {
+          refreshOverlayLabels();
+        }
       }
 
       function selectCharacter(charId, flyTo) {
         const c = charMap.get(charId);
         if (!c) return;
+        ensureFullCastFor(charId);
         state.selectedId = charId;
         state.focusSecretMode = false;
-        if (state.tourStep > 0) {
-          state.tourStep = 0;
-          syncTourUI();
-        }
+        clearTourState();
 
         if (flyTo) {
           camCtrl.desiredTarget.set(c.pos[0], c.pos[1], c.pos[2]);
@@ -1780,8 +1816,9 @@
 
           const sec = document.createElement('div');
           const style = REL_STYLES[type];
+          const dashAttr = style.dashed ? `stroke-dasharray="${type === 'secret' ? '5,3' : '2,3'}"` : '';
           sec.innerHTML = `<div class="text-[10.5px] font-semibold mb-1 flex items-center gap-1.5" style="color:${style.color}">
-            <span class="w-2 h-2 rounded-full inline-block" style="background:${style.color}"></span>
+            <svg width="18" height="8" aria-hidden="true"><line x1="0" y1="4" x2="18" y2="4" stroke="${style.color}" stroke-width="2" ${dashAttr} /></svg>
             <span>${style.label}</span>
           </div>`;
 
@@ -1828,6 +1865,8 @@
           <span class="text-[10.5px] text-slate-400">${count}名</span>
         `;
         btn.addEventListener('click', () => {
+          clearCompareState();
+          clearTourState();
           state.focusSecretMode = false;
           state.activeHouse = (state.activeHouse === h.id) ? null : h.id;
           updateVisibility();
@@ -1852,21 +1891,31 @@
         autoRotateBtn.classList.toggle('active', state.autoRotate);
       });
 
-      // Reset view
-      document.getElementById('reset-view-btn').addEventListener('click', () => {
+      function clearFocusFilters() {
         state.selectedId = null;
         state.activeHouse = null;
         state.activeArc = 'all';
         state.activeChapter = 0;
         state.focusSecretMode = false;
-        state.autoRotate = false;
-        autoRotateBtn.classList.remove('active');
+        state.tourStep = 0;
+        state.compareIds = [];
         syncChapterUI();
         syncArcButtons();
+        if (typeof syncTourUI === 'function') syncTourUI();
+        if (typeof renderCompareUI === 'function') renderCompareUI();
         hideDetailPanel();
-        setCameraPreset('overview');
         updateVisibility();
-      });
+      }
+
+      function resetAllFilters() {
+        state.autoRotate = false;
+        autoRotateBtn.classList.remove('active');
+        clearFocusFilters();
+        setCameraPreset('overview');
+      }
+
+      // Reset view
+      document.getElementById('reset-view-btn').addEventListener('click', resetAllFilters);
 
       // Story Arc buttons
       function syncArcButtons() {
@@ -1876,6 +1925,8 @@
       }
       document.querySelectorAll('.arc-btn').forEach(btn => {
         btn.addEventListener('click', () => {
+          clearCompareState();
+          clearTourState();
           state.focusSecretMode = false;
           state.activeArc = btn.dataset.arc;
           state.activeChapter = 0;
@@ -1949,6 +2000,7 @@
         state.activeChapter = clamped;
         state.focusSecretMode = false;
         if (clamped > 0) {
+          clearCompareState();
           state.beginnerMode = false;
           state.tourStep = 0;
           syncCastButtons();
@@ -2008,7 +2060,8 @@
       });
       document.getElementById('toggle-labels').addEventListener('change', (e) => {
         state.showLabels = e.target.checked;
-        labelsLayer.style.display = state.showLabels ? 'block' : 'none';
+        labelsLayer.style.display = (state.viewMode !== '2d' && state.showLabels) ? 'block' : 'none';
+        updateVisibility();
       });
 
       // Unified Right Dock / Mobile Bottom Sheet Controller
@@ -2070,15 +2123,7 @@
 
       // Detail panel close & Clear focus
       document.getElementById('close-detail-btn').addEventListener('click', clearSelection);
-      document.getElementById('clear-focus-btn').addEventListener('click', () => {
-        state.selectedId = null;
-        state.activeHouse = null;
-        state.activeChapter = 0;
-        state.focusSecretMode = false;
-        syncChapterUI();
-        hideDetailPanel();
-        updateVisibility();
-      });
+      document.getElementById('clear-focus-btn').addEventListener('click', clearFocusFilters);
 
       // Search input
       const searchInput = document.getElementById('char-search');
@@ -2259,14 +2304,15 @@
 
       function syncCastButtons() {
         castBeginnerBtn.className = state.beginnerMode
-          ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-sky-500/25 text-sky-100 border border-sky-400/60 transition whitespace-nowrap'
-          : 'px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 border border-transparent hover:text-white transition whitespace-nowrap';
+          ? 'px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold bg-sky-500/25 text-sky-100 border border-sky-400/60 transition whitespace-nowrap'
+          : 'px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white transition whitespace-nowrap';
         castAllBtn.className = !state.beginnerMode
-          ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-sky-500/25 text-sky-100 border border-sky-400/60 transition whitespace-nowrap'
-          : 'px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 border border-transparent hover:text-white transition whitespace-nowrap';
+          ? 'px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold bg-sky-500/25 text-sky-100 border border-sky-400/60 transition whitespace-nowrap'
+          : 'px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white transition whitespace-nowrap';
       }
 
       castBeginnerBtn.addEventListener('click', () => {
+        clearCompareState();
         state.beginnerMode = true;
         state.activeChapter = 0;
         state.tourStep = 0;
@@ -2277,6 +2323,7 @@
       });
 
       castAllBtn.addEventListener('click', () => {
+        clearCompareState();
         state.beginnerMode = false;
         state.tourStep = 0;
         syncCastButtons();
@@ -2314,6 +2361,7 @@
       }
 
       function goToTourStep(idx) {
+        clearCompareState();
         state.tourOpen = true;
         setDockTab('tour', true);
         state.tourStep = Math.max(0, Math.min(TOUR_STEPS.length - 1, idx));
@@ -2531,18 +2579,6 @@
         }
       });
 
-      // Clear compareIds on reset & clear-focus
-      document.getElementById('clear-focus-btn').addEventListener('click', () => {
-        state.compareIds = [];
-        renderCompareUI();
-        updateVisibility();
-      });
-      document.getElementById('reset-view-btn').addEventListener('click', () => {
-        state.compareIds = [];
-        renderCompareUI();
-        updateVisibility();
-      });
-
       // ==========================================
       // 15. 2D PLANAR FAMILY TREE VIEW (SVG)
       // ==========================================
@@ -2563,6 +2599,12 @@
         const is2d = mode === '2d';
         plane2dContainer.classList.toggle('hidden', !is2d);
         labelsLayer.style.display = (!is2d && state.showLabels) ? 'block' : 'none';
+        document.querySelectorAll('.cam-3d-only').forEach(el => {
+          el.classList.toggle('hidden', is2d);
+        });
+        document.querySelectorAll('.cam-2d-only').forEach(el => {
+          el.classList.toggle('hidden', !is2d);
+        });
 
         view3dBtn.className = !is2d
           ? 'px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold bg-amber-500/25 text-amber-100 border border-amber-400/60 transition whitespace-nowrap'
@@ -2573,6 +2615,8 @@
 
         if (is2d) {
           render2DTree();
+        } else {
+          refreshOverlayLabels();
         }
       }
 
@@ -2693,13 +2737,12 @@
             labelY = (sy + cy) / 2;
           } else {
             // Different generations: clean orthogonal-style smooth bezier from bottom of upper to top of lower
-            const upper = p1.y < p2.y ? p1 : p2;
-            const lower = p1.y < p2.y ? p2 : p1;
             const sy = p1.y < p2.y ? p1.y + CARD_H / 2 : p1.y - CARD_H / 2;
             const ty = p1.y < p2.y ? p2.y - CARD_H / 2 - 4 : p2.y + CARD_H / 2 + 4;
             const midY = (sy + ty) / 2 + ((idx % 3) - 1) * 10;
             d = `M ${p1.x} ${sy} C ${p1.x} ${midY}, ${p2.x} ${midY}, ${p2.x} ${ty}`;
-            labelY = midY;
+            // Exact cubic Bezier midpoint at t = 0.5
+            labelY = 0.125 * (sy + ty) + 0.75 * midY;
           }
 
           const pathEl = document.createElementNS(ns, 'path');
@@ -2840,10 +2883,30 @@
         applyPlaneViewBox();
       });
 
-      window.addEventListener('pointerup', () => {
+      window.addEventListener('pointerup', (e) => {
         if (planePanZoom.dragging) {
+          const wasClick = planePanZoom.moved < 6 && state.viewMode === '2d' && plane2dContainer.contains(e.target) && !e.target.closest('.plane-node') && !e.target.closest('#plane-fit-btn');
           planePanZoom.dragging = false;
           plane2dContainer.classList.remove('dragging');
+          if (wasClick && state.selectedId) {
+            clearSelection();
+          }
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        if (!searchResults.classList.contains('hidden')) {
+          searchResults.classList.add('hidden');
+          return;
+        }
+        if (state.selectedId) {
+          clearSelection();
+          return;
+        }
+        if (state.compareIds.length > 0) {
+          clearCompareState();
+          updateVisibility();
         }
       });
 
@@ -2881,7 +2944,6 @@
         }
       }
 
-      setInterval(refreshOverlayLabels, 250);
       updateVisibility();
       refreshOverlayLabels();
       animate();
