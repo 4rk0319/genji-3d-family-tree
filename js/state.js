@@ -13,6 +13,7 @@ export const state = {
   viewMode: '3d', // '3d' | '2d'
   compareIds: [],
   activeHouse: null,
+  neighborHops: 1, // 1 | 2
   visibleRels: { blood: true, romance: true, secret: true, adoptive: true },
   showPlanes: true,
   showLabels: true,

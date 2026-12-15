@@ -1,4 +1,4 @@
-import { CHARACTERS } from './characters.js';
+import { CHARACTERS, charMap } from './characters.js';
 
 export const EDGES = [
   // --- 血縁 (blood: 実親子・兄妹) ---
@@ -77,18 +77,32 @@ export const EDGES = [
   { source: 'hanachirusato', target: 'yugiri', type: 'adoptive', label: '養母→養子', directed: true }
 ];
 
-export function getNeighbors(charId, visibleRels) {
-  const neighbors = new Set([charId]);
+// Return 1-hop and (optionally) 2-hop neighbors
+export function getNeighbors(charId, visibleRels, maxHops = 1) {
+  const direct = new Set([charId]);
   EDGES.forEach(e => {
     if (!visibleRels[e.type]) return;
-    if (e.source === charId) neighbors.add(e.target);
-    if (e.target === charId) neighbors.add(e.source);
+    if (e.source === charId) direct.add(e.target);
+    if (e.target === charId) direct.add(e.source);
   });
-  return neighbors;
+
+  if (maxHops < 2) {
+    return { direct, twoHop: new Set(), all: direct };
+  }
+
+  const twoHop = new Set();
+  EDGES.forEach(e => {
+    if (!visibleRels[e.type]) return;
+    if (direct.has(e.source) && !direct.has(e.target)) twoHop.add(e.target);
+    if (direct.has(e.target) && !direct.has(e.source)) twoHop.add(e.source);
+  });
+
+  const all = new Set([...direct, ...twoHop]);
+  return { direct, twoHop, all };
 }
 
-// Compute minimal connecting subgraph (BFS shortest paths between all pairs in ids)
-export function computeCompareSubgraph(ids, visibleRels) {
+// Compute minimal connecting subgraph + 1-line human-readable path descriptions
+export function computeCompareDetails(ids, visibleRels) {
   if (!ids || ids.length < 2) return null;
   const nodeSet = new Set(ids);
 
@@ -97,23 +111,23 @@ export function computeCompareSubgraph(ids, visibleRels) {
     CHARACTERS.forEach(c => adj.set(c.id, []));
     EDGES.forEach(e => {
       if (useRelFilter && !visibleRels[e.type]) return;
-      adj.get(e.source).push(e.target);
-      adj.get(e.target).push(e.source);
+      adj.get(e.source).push({ neighbor: e.target, edge: e });
+      adj.get(e.target).push({ neighbor: e.source, edge: e });
     });
     return adj;
   }
 
   function bfsPath(adj, start, goal) {
-    const queue = [[start]];
+    const queue = [[{ id: start, edge: null }]];
     const visited = new Set([start]);
     while (queue.length > 0) {
       const path = queue.shift();
-      const curr = path[path.length - 1];
+      const curr = path[path.length - 1].id;
       if (curr === goal) return path;
-      for (const nxt of (adj.get(curr) || [])) {
-        if (!visited.has(nxt)) {
-          visited.add(nxt);
-          queue.push([...path, nxt]);
+      for (const step of (adj.get(curr) || [])) {
+        if (!visited.has(step.neighbor)) {
+          visited.add(step.neighbor);
+          queue.push([...path, { id: step.neighbor, edge: step.edge }]);
         }
       }
     }
@@ -122,13 +136,35 @@ export function computeCompareSubgraph(ids, visibleRels) {
 
   const adjFiltered = buildAdj(true);
   const adjAll = buildAdj(false);
+  const pathSummaries = [];
 
   for (let i = 0; i < ids.length; i++) {
     for (let j = i + 1; j < ids.length; j++) {
-      let p = bfsPath(adjFiltered, ids[i], ids[j]);
-      if (!p) p = bfsPath(adjAll, ids[i], ids[j]);
-      if (p) p.forEach(n => nodeSet.add(n));
+      let path = bfsPath(adjFiltered, ids[i], ids[j]);
+      if (!path) path = bfsPath(adjAll, ids[i], ids[j]);
+      if (path) {
+        path.forEach(step => nodeSet.add(step.id));
+        const segments = [];
+        for (let k = 0; k < path.length; k++) {
+          const curName = charMap.get(path[k].id)?.name || path[k].id;
+          if (k === 0) {
+            segments.push(curName);
+          } else {
+            const prevId = path[k - 1].id;
+            const e = path[k].edge;
+            const arrow = !e.directed ? '―' : (e.source === prevId ? '→' : '←');
+            segments.push(`─[${e.label}]${arrow} ${curName}`);
+          }
+        }
+        pathSummaries.push(segments.join(' '));
+      }
     }
   }
-  return nodeSet;
+
+  return { nodeSet, pathSummaries };
+}
+
+export function computeCompareSubgraph(ids, visibleRels) {
+  const details = computeCompareDetails(ids, visibleRels);
+  return details ? details.nodeSet : null;
 }

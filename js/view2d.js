@@ -1,10 +1,13 @@
 import { HOUSES, HOUSE_ORDER, REL_STYLES, GEN_SHORT_NAMES } from './data/palette.js';
-import { EDGES } from './data/edges.js';
+import { getCharacterLifeStatus } from './data/characters.js';
+import { EDGES, getNeighbors } from './data/edges.js';
 import { state } from './state.js';
 
 export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearSelection }) {
   const planePanZoom = { x: 0, y: 0, w: 1200, h: 720, dragging: false, startX: 0, startY: 0, moved: 0 };
   let lastActiveChars = [];
+  let lastTotalW = 860;
+  const CONTENT_H = 660;
 
   function applyPlaneViewBox() {
     svg.setAttribute('viewBox', `${planePanZoom.x.toFixed(1)} ${planePanZoom.y.toFixed(1)} ${planePanZoom.w.toFixed(1)} ${planePanZoom.h.toFixed(1)}`);
@@ -13,8 +16,7 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
   function fit2DView(contentW) {
     const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
     const minW = Math.max(contentW || 860, 760);
-    const h = 660;
-    const w = Math.max(minW, h * aspect);
+    const w = Math.max(minW, CONTENT_H * aspect);
     const rightOffset = (window.innerWidth >= 768 && state.dockOpen) ? 140 : 0;
     planePanZoom.w = w;
     planePanZoom.h = w / aspect;
@@ -26,6 +28,7 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
   function render2DTree(activeChars = lastActiveChars) {
     lastActiveChars = activeChars;
     const activeSet = new Set(activeChars.map(c => c.id));
+    const selNeighbors = state.selectedId ? getNeighbors(state.selectedId, state.visibleRels, state.neighborHops) : null;
 
     const byGen = { 1: [], 2: [], 3: [], 4: [] };
     activeChars.forEach(c => byGen[c.gen].push(c));
@@ -42,6 +45,7 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
     const activeGens = [1, 2, 3, 4].filter(g => byGen[g].length > 0);
     const maxCount = Math.max(1, ...activeGens.map(g => byGen[g].length));
     const totalW = Math.max(760, maxCount * GAP_X + 200);
+    lastTotalW = totalW;
     const centerX = totalW / 2;
 
     activeGens.forEach(g => {
@@ -126,13 +130,18 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
         labelY = 0.125 * (sy + ty) + 0.75 * midY;
       }
 
+      const touchesSel = state.selectedId && (e.source === state.selectedId || e.target === state.selectedId);
+      const touchesTwoHop = state.selectedId && state.neighborHops === 2 && selNeighbors && selNeighbors.all.has(e.source) && selNeighbors.all.has(e.target);
+
       const pathEl = document.createElementNS(ns, 'path');
       pathEl.setAttribute('d', d);
       pathEl.setAttribute('fill', 'none');
       pathEl.setAttribute('stroke', st.color);
       pathEl.setAttribute('stroke-width', e.type === 'secret' ? '2.2' : '1.8');
-      const touchesSel = state.selectedId && (e.source === state.selectedId || e.target === state.selectedId);
-      pathEl.setAttribute('stroke-opacity', state.selectedId && !touchesSel ? '0.18' : '0.85');
+      const opacity = state.selectedId
+        ? (touchesSel ? '0.88' : (touchesTwoHop ? '0.45' : '0.12'))
+        : '0.85';
+      pathEl.setAttribute('stroke-opacity', opacity);
       if (st.dashed) {
         pathEl.setAttribute('stroke-dasharray', e.type === 'secret' ? '6,4' : '3,4');
       }
@@ -172,10 +181,15 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
       const house = HOUSES[c.house];
       const isSel = state.selectedId === c.id;
       const isCmp = state.compareIds.includes(c.id);
+      const lifeStatus = getCharacterLifeStatus(c, state.activeChapter);
+      const isDeceased = lifeStatus === 'deceased';
+      const isRenounced = lifeStatus === 'renounced';
 
       const g = document.createElementNS(ns, 'g');
       g.setAttribute('class', 'plane-node');
       g.setAttribute('transform', `translate(${p.x - CARD_W / 2}, ${p.y - CARD_H / 2})`);
+      if (isDeceased) g.setAttribute('opacity', '0.62');
+      else if (isRenounced) g.setAttribute('opacity', '0.82');
 
       const rect = document.createElementNS(ns, 'rect');
       rect.setAttribute('class', 'card-bg');
@@ -185,6 +199,8 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
       rect.setAttribute('fill', isSel ? '#1e293b' : '#0f172a');
       rect.setAttribute('stroke', isSel || isCmp ? '#f8fafc' : house.color);
       rect.setAttribute('stroke-width', isSel || isCmp ? '2.2' : '1.3');
+      if (isDeceased) rect.setAttribute('stroke-dasharray', '4,3');
+      else if (isRenounced) rect.setAttribute('stroke-dasharray', '2,2');
       g.appendChild(rect);
 
       const bar = document.createElementNS(ns, 'rect');
@@ -205,6 +221,29 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
       nameTxt.textContent = c.name;
       g.appendChild(nameTxt);
 
+      if (isDeceased || isRenounced) {
+        const tagText = isDeceased ? '故' : '出家';
+        const tagW = isDeceased ? 18 : 28;
+        const tagRect = document.createElementNS(ns, 'rect');
+        tagRect.setAttribute('x', String(CARD_W - tagW - 6));
+        tagRect.setAttribute('y', '6');
+        tagRect.setAttribute('width', String(tagW));
+        tagRect.setAttribute('height', '15');
+        tagRect.setAttribute('rx', '4');
+        tagRect.setAttribute('fill', isDeceased ? '#334155' : '#312e81');
+        g.appendChild(tagRect);
+
+        const tagLabel = document.createElementNS(ns, 'text');
+        tagLabel.setAttribute('x', String(CARD_W - tagW / 2 - 6));
+        tagLabel.setAttribute('y', '17');
+        tagLabel.setAttribute('text-anchor', 'middle');
+        tagLabel.setAttribute('fill', isDeceased ? '#cbd5e1' : '#c7d2fe');
+        tagLabel.setAttribute('font-size', '9');
+        tagLabel.setAttribute('font-weight', '700');
+        tagLabel.textContent = tagText;
+        g.appendChild(tagLabel);
+      }
+
       const subTxt = document.createElementNS(ns, 'text');
       subTxt.setAttribute('x', '15');
       subTxt.setAttribute('y', '37');
@@ -221,6 +260,64 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
     });
 
     fit2DView(totalW);
+  }
+
+  function buildExportSvgString() {
+    const clone = svg.cloneNode(true);
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('viewBox', `0 0 ${lastTotalW} ${CONTENT_H}`);
+    clone.setAttribute('width', String(lastTotalW));
+    clone.setAttribute('height', String(CONTENT_H));
+    clone.removeAttribute('class');
+    const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    bg.setAttribute('width', '100%');
+    bg.setAttribute('height', '100%');
+    bg.setAttribute('fill', '#090d1a');
+    clone.insertBefore(bg, clone.firstChild);
+    return new XMLSerializer().serializeToString(clone);
+  }
+
+  function triggerDownload(url, filename) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  function exportSVG() {
+    const svgText = buildExportSvgString();
+    const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    triggerDownload(url, 'genji-family-tree.svg');
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function exportPNG() {
+    const svgText = buildExportSvgString();
+    const svgBlob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+    const svgUrl = URL.createObjectURL(svgBlob);
+    const img = new Image();
+    img.onload = () => {
+      const scale = 2;
+      const canvas = document.createElement('canvas');
+      canvas.width = lastTotalW * scale;
+      canvas.height = CONTENT_H * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#090d1a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(svgUrl);
+      canvas.toBlob((pngBlob) => {
+        if (!pngBlob) return;
+        const pngUrl = URL.createObjectURL(pngBlob);
+        triggerDownload(pngUrl, 'genji-family-tree.png');
+        setTimeout(() => URL.revokeObjectURL(pngUrl), 1000);
+      }, 'image/png');
+    };
+    img.onerror = () => URL.revokeObjectURL(svgUrl);
+    img.src = svgUrl;
   }
 
   fitBtn.addEventListener('click', () => render2DTree());
@@ -274,5 +371,5 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
     applyPlaneViewBox();
   }, { passive: false });
 
-  return { render2DTree };
+  return { render2DTree, exportSVG, exportPNG };
 }

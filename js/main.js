@@ -1,6 +1,6 @@
 import { HOUSES, REL_STYLES, GEN_SHORT_NAMES } from './data/palette.js';
-import { CHARACTERS, charMap, BEGINNER_IDS, CHAR_ROLES, CHAR_TRIVIA } from './data/characters.js';
-import { EDGES, getNeighbors, computeCompareSubgraph } from './data/edges.js';
+import { CHARACTERS, charMap, BEGINNER_IDS, CHAR_ROLES, CHAR_TRIVIA, getCharacterLifeStatus } from './data/characters.js';
+import { EDGES, getNeighbors, computeCompareDetails } from './data/edges.js';
 import { CHAPTERS, charFirstChapter } from './data/chapters.js';
 import { TOUR_STEPS, TRIVIA_LIST } from './data/stories.js';
 import { state, PRESETS } from './state.js';
@@ -16,7 +16,6 @@ import { initView2D } from './view2d.js';
   const plane2dSvg = document.getElementById('plane-2d-svg');
   const planeFitBtn = document.getElementById('plane-fit-btn');
 
-  // Initialize 3D Scene & 2D SVG View
   const scene3d = initScene3D({
     container,
     labelsLayer,
@@ -31,6 +30,94 @@ import { initView2D } from './view2d.js';
     onSelectCharacter: (id, flyTo) => selectCharacter(id, flyTo),
     onClearSelection: () => clearSelection()
   });
+
+  // ==========================================
+  // URL HASH DEEP-LINKING & SHARE
+  // ==========================================
+  let isRestoringHash = false;
+
+  function syncHashFromState() {
+    if (isRestoringHash) return;
+    const params = new URLSearchParams();
+    if (state.viewMode === '2d') params.set('v', '2d');
+    if (!state.beginnerMode) params.set('cast', 'all');
+    if (state.activeArc !== 'all') params.set('arc', state.activeArc);
+    if (state.activeChapter > 0) {
+      params.set('ch', String(state.activeChapter));
+      if (state.chapterMode === 'cumulative') params.set('cm', 'cumul');
+    }
+    if (state.activeHouse) params.set('house', state.activeHouse);
+    if (state.selectedId) params.set('sel', state.selectedId);
+    if (state.compareIds.length > 0) params.set('cmp', state.compareIds.join(','));
+    if (state.neighborHops === 2) params.set('hops', '2');
+    if (state.focusSecretMode) params.set('secret', '1');
+    if (state.tourStep > 0) params.set('tour', String(state.tourStep));
+
+    const qs = params.toString();
+    const targetHash = qs ? `#${qs}` : '';
+    if (window.location.hash !== targetHash) {
+      history.replaceState(null, '', targetHash || window.location.pathname + window.location.search);
+    }
+  }
+
+  function applyHashToState() {
+    const raw = window.location.hash.replace(/^#/, '');
+    if (!raw) return false;
+    isRestoringHash = true;
+    try {
+      const params = new URLSearchParams(raw);
+      const castParam = params.get('cast');
+      if (castParam === 'all') state.beginnerMode = false;
+      else if (castParam === 'beginner') state.beginnerMode = true;
+
+      const arcParam = params.get('arc');
+      if (arcParam === '1' || arcParam === '2' || arcParam === '3') state.activeArc = arcParam;
+
+      const chParam = Number(params.get('ch') || 0);
+      if (chParam >= 1 && chParam <= 54) {
+        state.activeChapter = chParam;
+        state.beginnerMode = false;
+      }
+      if (params.get('cm') === 'cumul') state.chapterMode = 'cumulative';
+
+      const houseParam = params.get('house');
+      if (houseParam && HOUSES[houseParam]) state.activeHouse = houseParam;
+
+      if (params.get('hops') === '2') state.neighborHops = 2;
+      if (params.get('secret') === '1') {
+        state.focusSecretMode = true;
+        state.beginnerMode = false;
+      }
+
+      const cmpParam = params.get('cmp');
+      if (cmpParam) {
+        state.compareIds = cmpParam.split(',').filter(id => charMap.has(id)).slice(0, 3);
+      }
+
+      const tourParam = Number(params.get('tour') || 0);
+      if (tourParam >= 1 && tourParam < TOUR_STEPS.length) {
+        state.tourStep = tourParam;
+        state.dockTab = 'tour';
+        if (TOUR_STEPS[tourParam].camera) scene3d.setCameraGoal(TOUR_STEPS[tourParam].camera);
+      }
+
+      const selParam = params.get('sel');
+      if (selParam && charMap.has(selParam)) {
+        ensureFullCastFor(selParam);
+        state.selectedId = selParam;
+        state.dockTab = 'detail';
+        renderDetailPanel(charMap.get(selParam));
+        scene3d.focusCharacterCamera(charMap.get(selParam));
+      }
+
+      if (params.get('v') === '2d') {
+        setViewMode('2d', false);
+      }
+      return true;
+    } finally {
+      isRestoringHash = false;
+    }
+  }
 
   // ==========================================
   // STATE TRANSITION & VISIBILITY ORCHESTRATION
@@ -55,12 +142,13 @@ import { initView2D } from './view2d.js';
   }
 
   function updateVisibility() {
-    const neighbors = state.selectedId ? getNeighbors(state.selectedId, state.visibleRels) : null;
+    const neighbors = state.selectedId ? getNeighbors(state.selectedId, state.visibleRels, state.neighborHops) : null;
     const activeChapterObj = state.activeChapter > 0 ? CHAPTERS[state.activeChapter - 1] : null;
     const chapterSet = activeChapterObj ? new Set(activeChapterObj.chars) : null;
     const activeTour = (state.tourOpen && state.tourStep > 0) ? TOUR_STEPS[state.tourStep] : null;
     const tourSet = (activeTour && activeTour.nodes) ? new Set(activeTour.nodes) : null;
-    const compareSet = state.compareIds.length >= 2 ? computeCompareSubgraph(state.compareIds, state.visibleRels) : null;
+    const compareDetails = state.compareIds.length >= 2 ? computeCompareDetails(state.compareIds, state.visibleRels) : null;
+    const compareSet = compareDetails ? compareDetails.nodeSet : null;
 
     function isInChapter(charId) {
       if (!activeChapterObj) return true;
@@ -95,7 +183,8 @@ import { initView2D } from './view2d.js';
       badgeText.textContent = '注目中: 密通と「表・裏の父」の連鎖';
     } else if (state.selectedId) {
       badge.classList.remove('hidden');
-      badgeText.textContent = `選択中: ${charMap.get(state.selectedId).name} の直接関係`;
+      const hopNote = state.neighborHops === 2 ? '（2段階）' : '';
+      badgeText.textContent = `選択中: ${charMap.get(state.selectedId).name} の関係${hopNote}`;
     } else if (activeChapterObj) {
       badge.classList.remove('hidden');
       const modeLabel = state.chapterMode === 'cumulative' ? '累計' : '主要人物';
@@ -112,9 +201,14 @@ import { initView2D } from './view2d.js';
       el.classList.toggle('active', el.dataset.house === state.activeHouse);
     });
 
+    if (state.selectedId && charMap.has(state.selectedId)) {
+      syncDetailLifeStatus(charMap.get(state.selectedId));
+    }
+
     if (state.viewMode === '2d') {
       view2d.render2DTree(activeChars);
     }
+    syncHashFromState();
   }
 
   function setCameraPreset(presetKey) {
@@ -202,6 +296,24 @@ import { initView2D } from './view2d.js';
     document.getElementById('detail-content').classList.add('hidden');
   }
 
+  function syncDetailLifeStatus(c) {
+    const statusPill = document.getElementById('detail-life-status');
+    const status = getCharacterLifeStatus(c, state.activeChapter);
+    if (state.activeChapter > 0 && status !== 'active') {
+      statusPill.classList.remove('hidden');
+      const chLabel = `第${String(state.activeChapter).padStart(2, '0')}帖時点`;
+      if (status === 'deceased') {
+        statusPill.textContent = `${chLabel}：逝去`;
+        statusPill.className = 'text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-dashed border-slate-500';
+      } else {
+        statusPill.textContent = `${chLabel}：出家`;
+        statusPill.className = 'text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-indigo-950/80 text-indigo-200 border border-indigo-400/50';
+      }
+    } else {
+      statusPill.classList.add('hidden');
+    }
+  }
+
   function renderDetailPanel(c) {
     document.getElementById('detail-empty').classList.add('hidden');
     document.getElementById('detail-content').classList.remove('hidden');
@@ -212,6 +324,15 @@ import { initView2D } from './view2d.js';
     document.getElementById('detail-reading').textContent = `（${c.reading}）`;
     document.getElementById('detail-role').textContent = CHAR_ROLES[c.id] || '';
     syncDetailCompareBtn();
+    syncDetailLifeStatus(c);
+
+    const aliasesEl = document.getElementById('detail-aliases');
+    if (c.aliases && c.aliases.length > 0) {
+      aliasesEl.textContent = `別名・呼称：${c.aliases.join(' / ')}`;
+      aliasesEl.classList.remove('hidden');
+    } else {
+      aliasesEl.classList.add('hidden');
+    }
 
     const cTrivia = CHAR_TRIVIA[c.id];
     const triviaBox = document.getElementById('detail-trivia-box');
@@ -275,7 +396,7 @@ import { initView2D } from './view2d.js';
   }
 
   // ==========================================
-  // HOUSE LEGEND & PRESET / RESET CONTROLS
+  // HOUSE LEGEND, PRESETS, SHARE, HOPS
   // ==========================================
   const houseLegendEl = document.getElementById('house-legend');
   Object.values(HOUSES).forEach(h => {
@@ -340,6 +461,46 @@ import { initView2D } from './view2d.js';
   }
 
   document.getElementById('reset-view-btn').addEventListener('click', resetAllFilters);
+
+  // Share URL button
+  const shareUrlBtn = document.getElementById('share-url-btn');
+  const shareUrlLabel = document.getElementById('share-url-label');
+  let shareTimer = null;
+  shareUrlBtn.addEventListener('click', async () => {
+    syncHashFromState();
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      shareUrlLabel.textContent = 'コピー済み';
+    } catch {
+      shareUrlLabel.textContent = 'URL更新済';
+    }
+    if (shareTimer) clearTimeout(shareTimer);
+    shareTimer = setTimeout(() => {
+      shareUrlLabel.textContent = '共有URL';
+    }, 2000);
+  });
+
+  // 2D Export SVG / PNG
+  document.getElementById('export-svg-btn').addEventListener('click', () => view2d.exportSVG());
+  document.getElementById('export-png-btn').addEventListener('click', () => view2d.exportPNG());
+
+  // Neighbor Hops toggle (synced between sidebar and detail panel)
+  function syncHopButtons() {
+    document.querySelectorAll('[data-hop-val]').forEach(btn => {
+      const active = Number(btn.dataset.hopVal) === state.neighborHops;
+      btn.className = active
+        ? 'py-1 px-2 rounded text-[10.5px] font-semibold bg-sky-500/25 text-sky-200 border border-sky-400/50 transition'
+        : 'py-1 px-2 rounded text-[10.5px] font-medium text-slate-400 hover:text-slate-200 border border-transparent transition';
+    });
+  }
+  document.querySelectorAll('[data-hop-val]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.neighborHops = Number(btn.dataset.hopVal) === 2 ? 2 : 1;
+      syncHopButtons();
+      updateVisibility();
+    });
+  });
+  syncHopButtons();
 
   function syncArcButtons() {
     document.querySelectorAll('.arc-btn').forEach(b => {
@@ -459,9 +620,7 @@ import { initView2D } from './view2d.js';
     syncChapterUI();
     updateVisibility();
   });
-  syncChapterUI();
 
-  // Relationship checkboxes & Display toggles
   document.querySelectorAll('input[data-rel]').forEach(cb => {
     cb.addEventListener('change', () => {
       state.visibleRels[cb.dataset.rel] = cb.checked;
@@ -536,13 +695,11 @@ import { initView2D } from './view2d.js';
     syncDockUI();
   });
 
-  syncDockUI();
-
   document.getElementById('close-detail-btn').addEventListener('click', clearSelection);
   document.getElementById('clear-focus-btn').addEventListener('click', clearFocusFilters);
 
   // ==========================================
-  // CHARACTER SEARCH
+  // CHARACTER SEARCH (INCLUDING ALIASES)
   // ==========================================
   const searchInput = document.getElementById('char-search');
   const searchResults = document.getElementById('search-results');
@@ -556,23 +713,29 @@ import { initView2D } from './view2d.js';
       searchResults.innerHTML = '';
       return;
     }
-    const matches = CHARACTERS.filter(c =>
-      c.name.includes(q) || c.reading.includes(q) || HOUSES[c.house].name.includes(q)
-    );
+    const matches = CHARACTERS.filter(c => {
+      const aliasHit = (c.aliases || []).some(a => a.toLowerCase().includes(q));
+      return c.name.toLowerCase().includes(q) ||
+        c.reading.toLowerCase().includes(q) ||
+        HOUSES[c.house].name.toLowerCase().includes(q) ||
+        aliasHit;
+    });
     if (matches.length === 0) {
       searchResults.innerHTML = '<div class="px-3 py-2 text-xs text-slate-500">該当する人物が見つかりません</div>';
     } else {
       searchResults.innerHTML = '';
       matches.forEach(m => {
+        const matchedAlias = (m.aliases || []).find(a => a.toLowerCase().includes(q) && !m.name.includes(q));
         const row = document.createElement('button');
         row.type = 'button';
-        row.className = 'w-full px-3 py-1.5 text-left hover:bg-slate-800 flex items-center justify-between text-xs transition';
+        row.className = 'w-full px-3 py-1.5 text-left hover:bg-slate-800 flex items-center justify-between gap-2 text-xs transition';
         row.innerHTML = `
-          <span class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full" style="background:${HOUSES[m.house].color}"></span>
-            <span class="text-slate-100 font-medium">${m.name}</span>
+          <span class="flex items-center gap-2 min-w-0">
+            <span class="w-2 h-2 rounded-full shrink-0" style="background:${HOUSES[m.house].color}"></span>
+            <span class="text-slate-100 font-medium truncate">${m.name}</span>
+            ${matchedAlias ? `<span class="text-[10px] text-sky-300 truncate">(${matchedAlias})</span>` : ''}
           </span>
-          <span class="text-[10px] text-slate-400">${GEN_SHORT_NAMES[m.gen]}</span>
+          <span class="text-[10px] text-slate-400 shrink-0">${GEN_SHORT_NAMES[m.gen]}</span>
         `;
         row.addEventListener('click', () => {
           selectCharacter(m.id, true);
@@ -713,9 +876,6 @@ import { initView2D } from './view2d.js';
     }
   });
 
-  syncCastButtons();
-  syncTourUI();
-
   // ==========================================
   // GENJI TRIVIA
   // ==========================================
@@ -754,14 +914,13 @@ import { initView2D } from './view2d.js';
     setDockTab('filter', true);
   });
 
-  renderTrivia();
-
   // ==========================================
-  // 2-3 PEOPLE PATH EXTRACTOR
+  // 2-3 PEOPLE PATH EXTRACTOR + 1-LINE EXPLANATION
   // ==========================================
   const compareSelect = document.getElementById('compare-add-select');
   const compareChips = document.getElementById('compare-chips');
   const compareStatus = document.getElementById('compare-status');
+  const comparePathsEl = document.getElementById('compare-paths');
   const clearCompareBtn = document.getElementById('clear-compare-btn');
   const detailAddCompareBtn = document.getElementById('detail-add-compare-btn');
 
@@ -786,6 +945,7 @@ import { initView2D } from './view2d.js';
 
   function renderCompareUI() {
     compareChips.innerHTML = '';
+    comparePathsEl.innerHTML = '';
     clearCompareBtn.classList.toggle('hidden', state.compareIds.length === 0);
 
     state.compareIds.forEach(id => {
@@ -806,12 +966,25 @@ import { initView2D } from './view2d.js';
     if (state.compareIds.length === 1) {
       compareStatus.classList.remove('hidden');
       compareStatus.textContent = 'あと1〜2人選ぶと、その人達を繋ぐ家系図を表示します。';
+      comparePathsEl.classList.add('hidden');
     } else if (state.compareIds.length >= 2) {
-      const sub = computeCompareSubgraph(state.compareIds, state.visibleRels);
+      const details = computeCompareDetails(state.compareIds, state.visibleRels);
       compareStatus.classList.remove('hidden');
-      compareStatus.textContent = `関係経路を自動抽出中（計 ${sub ? sub.size : 0}名）`;
+      compareStatus.textContent = `関係経路を自動抽出中（計 ${details ? details.nodeSet.size : 0}名）`;
+      if (details && details.pathSummaries.length > 0) {
+        comparePathsEl.classList.remove('hidden');
+        details.pathSummaries.forEach(line => {
+          const item = document.createElement('div');
+          item.className = 'px-2 py-1 rounded bg-slate-950/85 border border-slate-800 text-[10.5px] text-sky-100 leading-snug';
+          item.textContent = line;
+          comparePathsEl.appendChild(item);
+        });
+      } else {
+        comparePathsEl.classList.add('hidden');
+      }
     } else {
       compareStatus.classList.add('hidden');
+      comparePathsEl.classList.add('hidden');
     }
     syncDetailCompareBtn();
   }
@@ -829,9 +1002,9 @@ import { initView2D } from './view2d.js';
     renderCompareUI();
     updateVisibility();
     if (state.compareIds.length >= 2 && state.viewMode === '3d') {
-      const sub = computeCompareSubgraph(state.compareIds, state.visibleRels);
-      if (sub && sub.size > 0) {
-        scene3d.frameCharacters(sub, { minRadius: 22, maxRadius: 38, baseRadius: 18, perNode: 1.5 });
+      const details = computeCompareDetails(state.compareIds, state.visibleRels);
+      if (details && details.nodeSet.size > 0) {
+        scene3d.frameCharacters(details.nodeSet, { minRadius: 22, maxRadius: 38, baseRadius: 18, perNode: 1.5 });
       }
     }
   }
@@ -870,7 +1043,7 @@ import { initView2D } from './view2d.js';
   const view3dBtn = document.getElementById('view-3d-btn');
   const view2dBtn = document.getElementById('view-2d-btn');
 
-  function setViewMode(mode) {
+  function setViewMode(mode, shouldUpdate = true) {
     state.viewMode = mode;
     const is2d = mode === '2d';
     plane2dContainer.classList.toggle('hidden', !is2d);
@@ -889,10 +1062,13 @@ import { initView2D } from './view2d.js';
       ? 'px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold bg-amber-500/25 text-amber-100 border border-amber-400/60 transition whitespace-nowrap'
       : 'px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white transition whitespace-nowrap';
 
-    if (is2d) {
-      updateVisibility();
-    } else {
-      scene3d.refreshOverlayLabels();
+    if (shouldUpdate) {
+      if (is2d) {
+        updateVisibility();
+      } else {
+        scene3d.refreshOverlayLabels();
+        syncHashFromState();
+      }
     }
   }
 
@@ -919,6 +1095,14 @@ import { initView2D } from './view2d.js';
     window.lucide.createIcons();
   }
 
+  applyHashToState();
+  syncChapterUI();
+  syncArcButtons();
+  syncCastButtons();
+  syncTourUI();
+  syncHopButtons();
+  syncDockUI();
+  renderTrivia();
   renderCompareUI();
   updateVisibility();
   scene3d.startAnimation();

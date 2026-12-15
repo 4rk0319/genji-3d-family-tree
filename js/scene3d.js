@@ -1,5 +1,5 @@
 import { HOUSES, REL_STYLES, GEN_Y, GEN_NAMES } from './data/palette.js';
-import { CHARACTERS, charMap, SECRET_NODES } from './data/characters.js';
+import { CHARACTERS, charMap, SECRET_NODES, getCharacterLifeStatus } from './data/characters.js';
 import { EDGES } from './data/edges.js';
 import { state } from './state.js';
 
@@ -28,7 +28,7 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
   dirLight2.position.set(-28, -15, -22);
   scene.add(dirLight2);
 
-  // Subtle starfield / dust background for depth perception
+  // Subtle starfield / dust background
   const starGeo = new THREE.BufferGeometry();
   const starCount = 320;
   const starPos = new Float32Array(starCount * 3);
@@ -117,7 +117,12 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
     const labelEl = document.createElement('button');
     labelEl.type = 'button';
     labelEl.className = 'node-label';
-    labelEl.innerHTML = `<span style="width:7px;height:7px;border-radius:9999px;background:${house.color};display:inline-block;flex-shrink:0;"></span><span>${c.name}</span>`;
+    labelEl.innerHTML = `
+      <span style="width:7px;height:7px;border-radius:9999px;background:${house.color};display:inline-block;flex-shrink:0;"></span>
+      <span>${c.name}</span>
+      <span class="node-status-tag hidden text-[9.5px] px-1 rounded leading-tight"></span>
+    `;
+    const statusTagEl = labelEl.querySelector('.node-status-tag');
     labelEl.addEventListener('click', (e) => {
       e.stopPropagation();
       onSelectCharacter(c.id, true);
@@ -135,6 +140,7 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
       selMat,
       radius,
       labelEl,
+      statusTagEl,
       labelVisible: true
     });
   });
@@ -438,6 +444,7 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
 
       let baseVisible = inArc && inHouse && inChap && inCast;
       let highlighted = baseVisible;
+      let isTwoHopOnly = false;
 
       if (compareSet) {
         highlighted = compareSet.has(id);
@@ -449,19 +456,41 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
         highlighted = SECRET_NODES.has(id);
         baseVisible = highlighted;
       } else if (neighbors) {
-        highlighted = neighbors.has(id);
+        const inDirect = neighbors.direct.has(id);
+        const inTwoHop = state.neighborHops === 2 && neighbors.twoHop.has(id);
+        highlighted = inDirect || inTwoHop;
+        isTwoHopOnly = !inDirect && inTwoHop;
         baseVisible = true;
       }
+
+      const lifeStatus = getCharacterLifeStatus(c, state.activeChapter);
+      const lifeOpacityFactor = lifeStatus === 'deceased' ? 0.42 : (lifeStatus === 'renounced' ? 0.72 : 1.0);
+      const hopOpacityFactor = isTwoHopOnly ? 0.58 : 1.0;
 
       const isSelected = state.selectedId === id;
       obj.group.visible = baseVisible;
       obj.labelVisible = highlighted;
-      obj.sphereMat.opacity = highlighted ? 1.0 : 0.10;
-      obj.ringMat.opacity = highlighted ? (c.major ? 0.65 : 0.35) : 0.03;
+      obj.sphereMat.opacity = highlighted ? (lifeOpacityFactor * hopOpacityFactor) : 0.10;
+      obj.ringMat.opacity = highlighted ? ((c.major ? 0.65 : 0.35) * lifeOpacityFactor * hopOpacityFactor) : 0.03;
       obj.selMat.opacity = isSelected ? 0.95 : 0;
 
       obj.labelEl.classList.toggle('selected', isSelected);
       obj.labelEl.classList.remove('dimmed');
+      obj.labelEl.style.opacity = isTwoHopOnly ? '0.78' : (lifeStatus === 'deceased' ? '0.72' : '1');
+      obj.labelEl.style.borderStyle = lifeStatus === 'deceased' ? 'dashed' : (lifeStatus === 'renounced' ? 'dotted' : 'solid');
+
+      if (lifeStatus === 'deceased') {
+        obj.statusTagEl.classList.remove('hidden');
+        obj.statusTagEl.textContent = '故';
+        obj.statusTagEl.className = 'node-status-tag text-[9.5px] px-1 rounded bg-slate-700/85 text-slate-300 leading-tight';
+      } else if (lifeStatus === 'renounced') {
+        obj.statusTagEl.classList.remove('hidden');
+        obj.statusTagEl.textContent = '出家';
+        obj.statusTagEl.className = 'node-status-tag text-[9.5px] px-1 rounded bg-indigo-950/90 text-indigo-200 border border-indigo-400/50 leading-tight';
+      } else {
+        obj.statusTagEl.classList.add('hidden');
+      }
+
       if (!highlighted || !state.showLabels) {
         obj.labelEl.style.display = 'none';
       }
@@ -484,6 +513,7 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
 
       let visible = relOn && arcMatch;
       let emphasized = false;
+      let twoHopEmphasized = false;
       let showEdgeLabel = false;
 
       if (compareSet) {
@@ -500,7 +530,9 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
         showEdgeLabel = visible;
       } else if (state.selectedId) {
         const touchesSelected = (e.source === state.selectedId || e.target === state.selectedId);
+        const touchesTwoHop = state.neighborHops === 2 && neighbors && neighbors.all.has(e.source) && neighbors.all.has(e.target);
         emphasized = visible && touchesSelected;
+        twoHopEmphasized = visible && !touchesSelected && touchesTwoHop;
         showEdgeLabel = emphasized;
       } else if (activeChapterObj) {
         const houseMatch = !state.activeHouse || (src.house === state.activeHouse || tgt.house === state.activeHouse);
@@ -517,16 +549,18 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
       if (eo.pulse) eo.pulse.visible = visible && emphasized;
 
       const hardFilter = Boolean(compareSet || tourSet || state.focusSecretMode || activeChapterObj || state.beginnerMode || state.activeHouse);
-      if (hardFilter && !emphasized && !state.selectedId) {
+      if (hardFilter && !emphasized && !twoHopEmphasized && !state.selectedId) {
         eo.line.visible = false;
         if (eo.arrow) eo.arrow.visible = false;
         if (eo.pulse) eo.pulse.visible = false;
       } else if (visible) {
-        const dimFactor = state.selectedId && !emphasized ? 0.06 : 1.0;
+        const dimFactor = state.selectedId
+          ? (emphasized ? 1.0 : (twoHopEmphasized ? 0.46 : 0.06))
+          : 1.0;
         const baseOpacity = e.type === 'secret' ? 0.95 : (e.type === 'adoptive' ? 0.68 : 0.72);
         eo.material.opacity = baseOpacity * dimFactor;
         if (eo.arrow) eo.arrow.material.opacity = 0.85 * dimFactor;
-        if (emphasized) visibleEdgeCount++;
+        if (emphasized || twoHopEmphasized) visibleEdgeCount++;
       }
 
       eo.edgeLabelEl.classList.toggle('hidden', !showEdgeLabel);
