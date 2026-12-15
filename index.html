@@ -1,0 +1,2223 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>源氏物語 3D立体家系図</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap');
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #090d1a;
+      color: #f1f5f9;
+      font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #canvas-container.dragging {
+      cursor: grabbing;
+    }
+
+    #labels-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .node-label {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: auto;
+      cursor: pointer;
+      transform: translate(-50%, -100%);
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      background: rgba(11, 16, 32, 0.84);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #f8fafc;
+      backdrop-filter: blur(6px);
+      transition: opacity 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    .node-label:hover {
+      border-color: #f8fafc;
+      background: rgba(20, 29, 56, 0.96);
+      z-index: 500 !important;
+    }
+
+    .node-label.selected {
+      background: rgba(30, 41, 59, 0.98);
+      border-color: #f8fafc;
+      box-shadow: 0 0 0 2px rgba(248, 250, 252, 0.35), 0 4px 14px rgba(0, 0, 0, 0.65);
+      z-index: 600 !important;
+    }
+
+    .node-label.dimmed {
+      opacity: 0.14 !important;
+      pointer-events: none;
+    }
+
+    .edge-label {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      white-space: nowrap;
+      background: rgba(9, 13, 26, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #e2e8f0;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+    }
+
+    .gen-label {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: rgba(148, 163, 184, 0.72);
+      white-space: nowrap;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    }
+
+    .glass-panel {
+      background: rgba(12, 18, 34, 0.86);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.3);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.5);
+    }
+
+    .preset-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.75);
+      color: #e0f2fe;
+    }
+
+    .arc-btn.active {
+      background: #e2e8f0;
+      color: #0f172a;
+      font-weight: 700;
+    }
+
+    .house-pill.active {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.55);
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D WebGL Canvas -->
+  <div id="canvas-container" aria-label="源氏物語 3D立体家系図ビューポート"></div>
+
+  <!-- Projected 2D Labels Layer -->
+  <div id="labels-layer"></div>
+
+  <!-- Top Bar: Title + Camera Presets -->
+  <header class="fixed top-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="toggle-sidebar-btn" type="button" class="glass-panel p-2 rounded-lg text-slate-200 hover:text-white hover:border-slate-400 transition" title="フィルタ・凡例パネルを開閉">
+        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+      </button>
+      <div class="glass-panel px-2.5 py-1.5 rounded-lg flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+        <div>
+          <h1 class="text-xs sm:text-sm font-bold tracking-wide text-slate-100 leading-tight whitespace-nowrap">源氏物語 3D家系図</h1>
+          <p class="text-[10px] text-slate-400 leading-tight hidden 2xl:block">縦軸: 4世代 / 水平面: 6派閥</p>
+        </div>
+      </div>
+      <!-- Beginner vs Full cast switch -->
+      <div class="glass-panel p-0.5 rounded-lg flex items-center gap-0.5" role="group" aria-label="表示人数レベル">
+        <button id="cast-beginner-btn" type="button" class="px-2 py-1 rounded-md text-[11.5px] font-semibold bg-sky-500/25 text-sky-100 border border-sky-400/60 transition whitespace-nowrap" title="物語の骨格となる超主要13名に絞って表示">入門13名</button>
+        <button id="cast-all-btn" type="button" class="px-2 py-1 rounded-md text-[11.5px] font-medium text-slate-300 border border-transparent hover:text-white transition whitespace-nowrap" title="全35名を表示">全体35名</button>
+      </div>
+      <button id="toggle-tour-btn" type="button" class="glass-panel px-2 py-1.5 rounded-lg text-[11.5px] font-semibold text-amber-200 border-amber-400/40 hover:border-amber-300 hover:bg-amber-950/40 transition flex items-center gap-1 whitespace-nowrap" title="初学者向け6ステップ解説ツアーを開閉">
+        <i data-lucide="book-open" class="w-3.5 h-3.5 text-amber-400"></i>
+        <span>ガイド</span>
+      </button>
+      <button id="toggle-trivia-btn" type="button" class="glass-panel px-2 py-1.5 rounded-lg text-[11.5px] font-semibold text-fuchsia-200 border-fuchsia-400/40 hover:border-fuchsia-300 hover:bg-fuchsia-950/40 transition flex items-center gap-1 whitespace-nowrap" title="どうでもいい源氏物語雑学を表示・切り替え">
+        <i data-lucide="message-square-quote" class="w-3.5 h-3.5 text-fuchsia-300"></i>
+        <span>雑学</span>
+      </button>
+    </div>
+
+    <!-- Camera Presets -->
+    <nav class="glass-panel p-1 rounded-lg flex items-center gap-1 overflow-x-auto max-w-full pointer-events-auto custom-scroll" aria-label="カメラ視点プリセット">
+      <button type="button" data-preset="overview" class="preset-btn active px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">俯瞰</button>
+      <button type="button" data-preset="front" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">正面（世代）</button>
+      <button type="button" data-preset="top" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">真上（派閥）</button>
+      <button type="button" data-preset="side" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">側面</button>
+      <span class="w-px h-4 bg-slate-700 mx-0.5 shrink-0"></span>
+      <button type="button" data-preset="genji" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">光源氏</button>
+      <button type="button" data-preset="uji" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition whitespace-nowrap">宇治十帖</button>
+      <button type="button" data-preset="secret" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium text-fuchsia-300 border border-transparent hover:text-fuchsia-100 hover:bg-fuchsia-950/60 transition whitespace-nowrap">密通の連鎖</button>
+      <span class="w-px h-4 bg-slate-700 mx-0.5 shrink-0"></span>
+      <button id="autorotate-btn" type="button" class="px-2 py-1 rounded-md text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition flex items-center gap-1 whitespace-nowrap" title="自動回転の切り替え">
+        <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+        <span class="hidden md:inline">回転</span>
+      </button>
+      <button id="reset-view-btn" type="button" class="px-2 py-1 rounded-md text-xs font-medium text-slate-300 border border-transparent hover:text-white hover:bg-slate-800/80 transition flex items-center gap-1 whitespace-nowrap" title="選択解除と視点リセット">
+        <i data-lucide="refresh-ccw" class="w-3.5 h-3.5"></i>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Left Control Drawer -->
+  <aside id="control-sidebar" class="fixed top-16 left-3 bottom-12 w-72 max-w-[calc(100vw-24px)] z-20 glass-panel rounded-xl flex flex-col overflow-hidden transition-transform duration-200">
+    <div class="p-3.5 space-y-4 overflow-y-auto custom-scroll flex-1">
+      <!-- Character Search -->
+      <div>
+        <label for="char-search" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">人物検索・ジャンプ</label>
+        <div class="relative">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="char-search" type="text" placeholder="例: 光源氏、藤壺、薫、浮舟..." class="w-full bg-slate-900/90 border border-slate-700 rounded-lg pl-8 pr-7 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-400" autocomplete="off" />
+          <button id="clear-search-btn" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+        <div id="search-results" class="hidden mt-1.5 max-h-40 overflow-y-auto custom-scroll bg-slate-900/95 border border-slate-700 rounded-lg divide-y divide-slate-800"></div>
+      </div>
+
+      <!-- Story Arc Filter -->
+      <div>
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">部のフィルタ</div>
+        <div class="grid grid-cols-4 gap-1 bg-slate-900/80 p-1 rounded-lg border border-slate-800">
+          <button type="button" data-arc="all" class="arc-btn active py-1 rounded text-[11px] text-slate-300 hover:text-white transition">全体</button>
+          <button type="button" data-arc="1" class="arc-btn py-1 rounded text-[11px] text-slate-300 hover:text-white transition">第一部</button>
+          <button type="button" data-arc="2" class="arc-btn py-1 rounded text-[11px] text-slate-300 hover:text-white transition">第二部</button>
+          <button type="button" data-arc="3" class="arc-btn py-1 rounded text-[11px] text-slate-300 hover:text-white transition">宇治十帖</button>
+        </div>
+      </div>
+
+      <!-- Chapter (54帖) Selector -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="chapter-select" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">帖ごとの選択（全54帖）</label>
+          <button id="clear-chapter-btn" type="button" class="hidden text-[10.5px] text-sky-400 hover:text-sky-300">解除</button>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="prev-chapter-btn" type="button" class="px-2 py-1.5 rounded-lg bg-slate-900/90 border border-slate-700 text-slate-300 hover:text-white hover:border-slate-500 transition disabled:opacity-35" title="前の帖へ">
+            <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+          </button>
+          <select id="chapter-select" class="flex-1 min-w-0 bg-slate-900/90 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-sky-400 cursor-pointer">
+            <option value="0">全54帖（指定なし）</option>
+          </select>
+          <button id="next-chapter-btn" type="button" class="px-2 py-1.5 rounded-lg bg-slate-900/90 border border-slate-700 text-slate-300 hover:text-white hover:border-slate-500 transition disabled:opacity-35" title="次の帖へ">
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+        <div class="mt-2 px-0.5">
+          <input id="chapter-slider" type="range" min="0" max="54" value="0" class="w-full accent-sky-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg" aria-label="帖スライダー" />
+          <div class="flex justify-between text-[9.5px] text-slate-500 mt-0.5">
+            <span>全体</span>
+            <span>01 桐壺</span>
+            <span>34 若菜上</span>
+            <span>45 橋姫</span>
+            <span>54 夢浮橋</span>
+          </div>
+        </div>
+        <div id="chapter-info-box" class="hidden mt-2 p-2.5 rounded-lg bg-slate-900/85 border border-slate-700/80 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-bold text-sky-300" id="chapter-info-title"></div>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300" id="chapter-info-part"></span>
+          </div>
+          <p class="text-[11px] leading-relaxed text-slate-300" id="chapter-info-desc"></p>
+          <div class="grid grid-cols-2 gap-1 bg-slate-950/70 p-0.5 rounded-md border border-slate-800">
+            <button id="chapter-mode-focus" type="button" class="py-1 rounded text-[10.5px] font-semibold bg-sky-500/25 text-sky-200 border border-sky-400/50 transition">この帖の主要人物</button>
+            <button id="chapter-mode-cumul" type="button" class="py-1 rounded text-[10.5px] font-medium text-slate-400 hover:text-slate-200 border border-transparent transition">この帖までの累計</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Relationship Type Toggles (CUD-accessible: distinct hues + line styles) -->
+      <div>
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">関係線の表示（色＋線種）</div>
+        <div class="space-y-1.5">
+          <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-slate-900/50 hover:bg-slate-800/70 cursor-pointer transition">
+            <span class="flex items-center gap-2 text-xs text-slate-200">
+              <input type="checkbox" data-rel="blood" checked class="accent-sky-400 rounded cursor-pointer" />
+              <span>血縁（実親子・兄妹）</span>
+            </span>
+            <svg width="34" height="8" aria-hidden="true"><line x1="0" y1="4" x2="34" y2="4" stroke="#38BDF8" stroke-width="2.5" /></svg>
+          </label>
+          <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-slate-900/50 hover:bg-slate-800/70 cursor-pointer transition">
+            <span class="flex items-center gap-2 text-xs text-slate-200">
+              <input type="checkbox" data-rel="romance" checked class="accent-amber-400 rounded cursor-pointer" />
+              <span>婚姻・恋人・思慕</span>
+            </span>
+            <svg width="34" height="8" aria-hidden="true"><line x1="0" y1="4" x2="34" y2="4" stroke="#F59E0B" stroke-width="2.5" /></svg>
+          </label>
+          <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-slate-900/50 hover:bg-slate-800/70 cursor-pointer transition">
+            <span class="flex items-center gap-2 text-xs text-slate-200">
+              <input type="checkbox" data-rel="secret" checked class="accent-fuchsia-400 rounded cursor-pointer" />
+              <span>密通・秘密の実子</span>
+            </span>
+            <svg width="34" height="8" aria-hidden="true"><line x1="0" y1="4" x2="34" y2="4" stroke="#E879F9" stroke-width="2.5" stroke-dasharray="6,3" /></svg>
+          </label>
+          <label class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-slate-900/50 hover:bg-slate-800/70 cursor-pointer transition">
+            <span class="flex items-center gap-2 text-xs text-slate-200">
+              <input type="checkbox" data-rel="adoptive" checked class="accent-slate-400 rounded cursor-pointer" />
+              <span>養親子・表向きの父</span>
+            </span>
+            <svg width="34" height="8" aria-hidden="true"><line x1="0" y1="4" x2="34" y2="4" stroke="#94A3B8" stroke-width="2.5" stroke-dasharray="2,3" /></svg>
+          </label>
+        </div>
+      </div>
+
+      <!-- House Legend (clickable to highlight) -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">家系・派閥（クリックで強調）</span>
+          <button id="clear-house-btn" type="button" class="hidden text-[10.5px] text-sky-400 hover:text-sky-300">解除</button>
+        </div>
+        <div id="house-legend" class="grid grid-cols-1 gap-1"></div>
+      </div>
+
+      <!-- Display Options -->
+      <div class="pt-1 border-t border-slate-800 space-y-1.5">
+        <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer py-0.5">
+          <span>世代プレート（高さガイド）</span>
+          <input id="toggle-planes" type="checkbox" checked class="accent-sky-400 cursor-pointer" />
+        </label>
+        <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer py-0.5">
+          <span>人物名ラベルを表示</span>
+          <input id="toggle-labels" type="checkbox" checked class="accent-sky-400 cursor-pointer" />
+        </label>
+      </div>
+    </div>
+
+    <!-- Footer stats -->
+    <div class="px-3.5 py-2 border-t border-slate-800 bg-slate-950/60 flex items-center justify-between text-[11px] text-slate-400">
+      <span id="visible-stats">人物 35名 / 関係 63本</span>
+      <span class="text-slate-500">CUD配色対応</span>
+    </div>
+  </aside>
+
+  <!-- Top-Right Floating Trivia Toast -->
+  <div id="trivia-toast" class="fixed top-16 right-3 z-20 w-[calc(100vw-24px)] sm:w-96 glass-panel rounded-xl border border-fuchsia-400/40 px-3.5 py-2.5 shadow-xl">
+    <div class="flex items-start justify-between gap-2">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span class="px-1.5 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-200 text-[10px] font-bold tracking-wider shrink-0">どうでもいい雑学</span>
+        <span id="trivia-counter" class="text-[10px] text-slate-400 shrink-0">1 / 18</span>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="trivia-jump-btn" type="button" class="hidden px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10.5px] font-medium text-sky-300 transition">関連人物へ</button>
+        <button id="trivia-next-btn" type="button" class="px-2 py-0.5 rounded bg-fuchsia-500/25 hover:bg-fuchsia-500/40 text-[10.5px] font-semibold text-fuchsia-100 border border-fuchsia-400/40 transition">次の雑学</button>
+        <button id="trivia-close-btn" type="button" class="p-0.5 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition" title="雑学を閉じる">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+    <p id="trivia-text" class="mt-1.5 text-xs leading-relaxed text-slate-100"></p>
+  </div>
+
+  <!-- Right / Bottom Detail Panel (shown when a character is selected) -->
+  <section id="detail-panel" class="hidden fixed right-3 bottom-12 sm:top-16 sm:bottom-auto w-[calc(100vw-24px)] sm:w-80 max-h-[52vh] sm:max-h-[calc(100vh-116px)] z-30 glass-panel rounded-xl flex flex-col overflow-hidden" aria-live="polite">
+    <div class="p-3.5 border-b border-slate-800 flex items-start justify-between gap-2">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="detail-house-dot" class="w-2.5 h-2.5 rounded-full shrink-0"></span>
+          <h2 id="detail-name" class="text-base font-bold text-white leading-tight"></h2>
+          <span id="detail-reading" class="text-xs text-slate-400"></span>
+        </div>
+        <div id="detail-role" class="mt-1 text-xs font-semibold text-amber-300"></div>
+        <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
+          <span id="detail-house" class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-200 border border-slate-700"></span>
+          <span id="detail-gen" class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-300"></span>
+          <span id="detail-part" class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-300"></span>
+        </div>
+      </div>
+      <button id="close-detail-btn" type="button" class="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition" title="詳細を閉じる">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <div class="p-3.5 overflow-y-auto custom-scroll space-y-3">
+      <p id="detail-bio" class="text-xs leading-relaxed text-slate-200"></p>
+      <div id="detail-trivia-box" class="hidden p-2.5 rounded-lg bg-fuchsia-950/30 border border-dashed border-fuchsia-400/40">
+        <div class="text-[10px] font-bold tracking-wider text-fuchsia-300 mb-0.5">どうでもいい豆知識</div>
+        <p id="detail-trivia" class="text-[11px] leading-relaxed text-slate-200"></p>
+      </div>
+      <div id="detail-relations" class="space-y-2.5"></div>
+    </div>
+  </section>
+
+  <!-- Beginner 6-Step Guided Tour Card -->
+  <section id="tour-card" class="fixed right-3 bottom-12 z-20 w-[calc(100vw-24px)] sm:w-96 glass-panel rounded-xl overflow-hidden border border-amber-400/35" aria-label="初学者向けストーリーガイド">
+    <div class="px-3.5 py-2.5 bg-slate-900/75 border-b border-slate-800 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 text-[10px] font-bold tracking-wider shrink-0" id="tour-step-badge">導入</span>
+        <h2 class="text-xs font-bold text-slate-100 truncate" id="tour-title">30秒でつかむ源氏物語の全体像</h2>
+      </div>
+      <button id="close-tour-btn" type="button" class="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition shrink-0" title="ガイドを閉じる">
+        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+      </button>
+    </div>
+    <div class="p-3.5 space-y-2.5">
+      <p class="text-xs leading-relaxed text-slate-200" id="tour-body">
+        源氏物語は大きく<strong>「光源氏の栄華と苦悩（前半）」</strong>と<strong>「次世代・薫と匂宮の宇治十帖（後半）」</strong>の2つの時代でできています。まずは主要13名に絞って表示中。下のボタンで6段階の物語を立体カメラで辿れます。
+      </p>
+      <div id="tour-key-point" class="px-2.5 py-1.5 rounded-lg bg-slate-900/80 border border-slate-700/80 text-[11px] text-sky-200 leading-snug">
+        見方のコツ：上が親世代、下が子世代。ピンクの点線は物語を動かす「秘密の恋（密通）」です。
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <div class="flex items-center gap-1" id="tour-dots"></div>
+        <div class="flex items-center gap-1.5">
+          <button id="tour-prev-btn" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition disabled:opacity-35">戻る</button>
+          <button id="tour-next-btn" type="button" class="px-3 py-1 rounded-md text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">次へ（1/6）</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bottom Control Hint -->
+  <div class="fixed bottom-3 left-3 right-3 z-10 flex items-center justify-between pointer-events-none">
+    <div class="glass-panel px-3 py-1.5 rounded-lg text-[11px] text-slate-300 pointer-events-auto hidden sm:flex items-center gap-3">
+      <span><strong class="text-slate-100">左ドラッグ</strong> 360°回転</span>
+      <span class="text-slate-600">|</span>
+      <span><strong class="text-slate-100">ホイール</strong> 拡大縮小</span>
+      <span class="text-slate-600">|</span>
+      <span><strong class="text-slate-100">右ドラッグ</strong> 平行移動</span>
+      <span class="text-slate-600">|</span>
+      <span><strong class="text-slate-100">人物クリック</strong> 関係抽出</span>
+    </div>
+    <div id="active-filter-badge" class="hidden glass-panel px-3 py-1.5 rounded-lg text-[11px] text-sky-300 pointer-events-auto flex items-center gap-2">
+      <span id="active-filter-text"></span>
+      <button id="clear-focus-btn" type="button" class="text-slate-300 hover:text-white underline">全体に戻す</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. CUD-ACCESSIBLE PALETTE & METADATA
+      // ==========================================
+      const HOUSES = {
+        imperial: {
+          id: 'imperial',
+          name: '皇室・桐壺系',
+          color: '#0072B2',
+          hex: 0x0072B2,
+          light: '#38BDF8'
+        },
+        genji: {
+          id: 'genji',
+          name: '光源氏・六条院',
+          color: '#E69F00',
+          hex: 0xE69F00,
+          light: '#FBBF24'
+        },
+        sadaijin: {
+          id: 'sadaijin',
+          name: '左大臣・頭中将家',
+          color: '#009E73',
+          hex: 0x009E73,
+          light: '#34D399'
+        },
+        udaijin: {
+          id: 'udaijin',
+          name: '右大臣家',
+          color: '#D55E00',
+          hex: 0xD55E00,
+          light: '#FB923C'
+        },
+        fujitsubo: {
+          id: 'fujitsubo',
+          name: '藤壺・式部卿宮家',
+          color: '#CC79A7',
+          hex: 0xCC79A7,
+          light: '#F472B6'
+        },
+        uji: {
+          id: 'uji',
+          name: '宇治八の宮・次世代',
+          color: '#56B4E9',
+          hex: 0x56B4E9,
+          light: '#7DD3FC'
+        }
+      };
+
+      const REL_STYLES = {
+        blood: { label: '血縁（実親子・兄妹）', color: '#38BDF8', hex: 0x38BDF8, dashed: false },
+        romance: { label: '婚姻・恋人・思慕', color: '#F59E0B', hex: 0xF59E0B, dashed: false },
+        secret: { label: '密通・秘密の実子', color: '#E879F9', hex: 0xE879F9, dashed: true, dashSize: 0.7, gapSize: 0.4 },
+        adoptive: { label: '養親子・表向きの父', color: '#94A3B8', hex: 0x94A3B8, dashed: true, dashSize: 0.25, gapSize: 0.35 }
+      };
+
+      const GEN_Y = {
+        1: 12.5,
+        2: 4.2,
+        3: -4.2,
+        4: -12.5
+      };
+
+      const GEN_NAMES = {
+        1: '第一世代（桐壺帝の代）',
+        2: '第二世代（光源氏の代）',
+        3: '第三世代（子世代・宇治の姫君）',
+        4: '第四世代（薫・匂宮の代）'
+      };
+
+      // ==========================================
+      // 2. GROUNDED GENEALOGICAL DATASET (35 nodes)
+      // ==========================================
+      const CHARACTERS = [
+        // --- GEN 1 (y = 12.5) ---
+        { id: 'kiritsubo_tei', name: '桐壺帝', reading: 'きりつぼてい', house: 'imperial', gen: 1, parts: [1], major: true, pos: [0, GEN_Y[1], -6], bio: '光源氏・朱雀帝・宇治八の宮らの父。桐壺更衣を溺愛し、その死後に酷似する藤壺を入内させた。表向きは冷泉帝の父。' },
+        { id: 'kiritsubo_koi', name: '桐壺更衣', reading: 'きりつぼのこうい', house: 'imperial', gen: 1, parts: [1], major: false, pos: [-3.5, GEN_Y[1], -1], bio: '光源氏の実母。桐壺帝の深い寵愛を受けたが、弘徽殿女御ら周囲の嫉妬に苦しみ病死した。' },
+        { id: 'kokiden', name: '弘徽殿女御', reading: 'こきでんのにょうご', house: 'udaijin', gen: 1, parts: [1], major: false, pos: [7.5, GEN_Y[1], -5.5], bio: '右大臣の長女で桐壺帝の妃、朱雀帝の母。光源氏と左大臣家を激しく敵視し、政権を握った。' },
+        { id: 'udaijin', name: '右大臣', reading: 'うだいじん', house: 'udaijin', gen: 1, parts: [1], major: false, pos: [12.5, GEN_Y[1], -3], bio: '弘徽殿女御・朧月夜の父。朱雀帝の外祖父として権勢を振るい、左大臣・光源氏と対立した。' },
+        { id: 'fujitsubo', name: '藤壺中宮', reading: 'ふじつぼのちゅうぐう', house: 'fujitsubo', gen: 1, parts: [1], major: true, pos: [-7.5, GEN_Y[1], -6.5], bio: '桐壺帝の妃で光源氏の義母。桐壺更衣に生き写しで、光源氏と密通し冷泉帝を産む。紫の上の叔母。' },
+        { id: 'shikibukyo', name: '式部卿宮', reading: 'しきぶきょうのみや', house: 'fujitsubo', gen: 1, parts: [1, 2], major: false, pos: [-13, GEN_Y[1], -4], bio: '藤壺中宮の兄、紫の上の実父（旧称・兵部卿宮）。髭黒の元の正妻の父でもある。' },
+        { id: 'sadaijin', name: '左大臣', reading: 'さだいじん', house: 'sadaijin', gen: 1, parts: [1], major: false, pos: [-11.5, GEN_Y[1], 4.5], bio: '葵の上・頭中将の父。光源氏を娘の婿として迎え、強力な政治的後見人となった。' },
+        { id: 'omiya', name: '大宮', reading: 'おおみや', house: 'sadaijin', gen: 1, parts: [1, 2], major: false, pos: [-6.5, GEN_Y[1], 5.5], bio: '桐壺帝の妹で左大臣の正妻。葵の上・頭中将の母。夕霧を幼少期から養育した。' },
+
+        // --- GEN 2 (y = 4.2) ---
+        { id: 'genji', name: '光源氏', reading: 'ひかるげんじ', house: 'genji', gen: 2, parts: [1, 2], major: true, pos: [0, GEN_Y[2], 0], bio: '物語の主人公。桐壺帝と桐壺更衣の子。藤壺との密通で冷泉帝をもうけ、晩年は女三の宮と柏木の密通によって自らと同じ宿命を味わう。' },
+        { id: 'suzaku', name: '朱雀帝', reading: 'すざくてい', house: 'imperial', gen: 2, parts: [1, 2], major: true, pos: [7, GEN_Y[2], -7.5], bio: '桐壺帝と弘徽殿女御の子（光源氏の異母兄）。今上帝・落葉の宮・女三の宮の父。晩年、愛娘の女三の宮を光源氏に託した。' },
+        { id: 'oborozukiyo', name: '朧月夜', reading: 'おぼろづきよ', house: 'udaijin', gen: 2, parts: [1, 2], major: false, pos: [12, GEN_Y[2], -2], bio: '右大臣の娘。朱雀帝への入内予定だったが光源氏と密通し、発覚したことが光源氏の須磨退去の契機となった。' },
+        { id: 'murasaki', name: '紫の上', reading: 'むらさきのうえ', house: 'fujitsubo', gen: 2, parts: [1, 2], major: true, pos: [-7.5, GEN_Y[2], -4.5], bio: '式部卿宮の娘で藤壺の姪。幼少期から光源氏に育てられ事実上の正妻となる。明石の中宮を養女として育てた。' },
+        { id: 'aoi', name: '葵の上', reading: 'あおいのうえ', house: 'sadaijin', gen: 2, parts: [1], major: false, pos: [-7.5, GEN_Y[2], 4.5], bio: '左大臣と大宮の娘。光源氏の最初の正妻。長男・夕霧を出産した直後、六条御息所の生霊に苦しみ早世した。' },
+        { id: 'to_no_chujo', name: '頭中将', reading: 'とうのちゅうじょう', house: 'sadaijin', gen: 2, parts: [1, 2], major: true, pos: [-13, GEN_Y[2], 5.5], bio: '左大臣と大宮の子（葵の上の兄）。光源氏の親友かつライバル。柏木・雲居の雁・玉鬘らの父（のちに太政大臣）。' },
+        { id: 'yugao', name: '夕顔', reading: 'ゆうがお', house: 'genji', gen: 2, parts: [1], major: false, pos: [-11.5, GEN_Y[2], 11], bio: '頭中将との間に玉鬘をもうけた後、光源氏と熱愛するが、物の怪に取り憑かれ急死した。' },
+        { id: 'higekuro', name: '髭黒', reading: 'ひげくろ', house: 'sadaijin', gen: 2, parts: [2], major: false, pos: [-16, GEN_Y[2], 11], bio: '強引な求婚の末に玉鬘を妻に迎えた貴族。元の正妻は式部卿宮の娘（紫の上の異母姉）。' },
+        { id: 'akashi_kimi', name: '明石の君', reading: 'あかしのきみ', house: 'genji', gen: 2, parts: [1, 2], major: false, pos: [6.5, GEN_Y[2], 4], bio: '光源氏が須磨・明石に退去した際に出会った女性。明石の中宮の実母で、のちに六条院に迎えられた。' },
+        { id: 'rokujo', name: '六条御息所', reading: 'ろくじょうのみやすどころ', house: 'genji', gen: 2, parts: [1], major: false, pos: [-2.5, GEN_Y[2], -9], bio: '前東宮妃で秋好中宮の母。教養高く誇り高いが、光源氏への嫉妬から生霊となって葵の上らを苦しめた。' },
+        { id: 'hanachirusato', name: '花散里', reading: 'はなちるさと', house: 'genji', gen: 2, parts: [1, 2], major: false, pos: [-4, GEN_Y[2], 9.5], bio: '控えめで穏やかな人柄で光源氏から厚く信頼された女性。葵の上の没後、夕霧の養母を務めた。' },
+        { id: 'hachinomiya', name: '宇治八の宮', reading: 'うじはちのみや', house: 'uji', gen: 2, parts: [3], major: true, pos: [6.5, GEN_Y[2], 11.5], bio: '桐壺帝の第八皇子（光源氏の異母弟）。政争に敗れ宇治に隠棲。大君・中君・浮舟の父で、薫を師として導いた。' },
+
+        // --- GEN 3 (y = -4.2) ---
+        { id: 'reizei', name: '冷泉帝', reading: 'れいぜいてい', house: 'imperial', gen: 3, parts: [1, 2], major: true, pos: [-3.5, GEN_Y[3], -7.5], bio: '表向きは桐壺帝の第十皇子だが、実は光源氏と藤壺中宮の密通による実子。即位後に真実を知る。' },
+        { id: 'akikonomu', name: '秋好中宮', reading: 'あきこのむちゅうぐう', house: 'genji', gen: 3, parts: [1, 2], major: false, pos: [-8, GEN_Y[3], -9.5], bio: '六条御息所の娘。光源氏の養女として冷泉帝に入内し中宮となった。' },
+        { id: 'kinjo', name: '今上帝', reading: 'きんじょうてい', house: 'imperial', gen: 3, parts: [2, 3], major: false, pos: [9.5, GEN_Y[3], -5], bio: '朱雀帝の皇子。明石の中宮を后に迎え、匂宮らの父となった。' },
+        { id: 'akashi_chugu', name: '明石の中宮', reading: 'あかしのちゅうぐう', house: 'genji', gen: 3, parts: [1, 2, 3], major: true, pos: [7, GEN_Y[3], 1.5], bio: '光源氏と明石の君の娘。紫の上の養女として育てられ今上帝に入内。匂宮の母となり光源氏の栄華を決定づけた。' },
+        { id: 'onna_san', name: '女三の宮', reading: 'おんなさんのみや', house: 'imperial', gen: 3, parts: [2], major: true, pos: [2, GEN_Y[3], -3.5], bio: '朱雀帝の第三皇女。光源氏の晩年の正妻として六条院に降嫁するが、柏木と密通して薫を産み出家した。' },
+        { id: 'ochiba', name: '落葉の宮', reading: 'おちばのみや', house: 'imperial', gen: 3, parts: [2], major: false, pos: [-3.5, GEN_Y[3], 3], bio: '朱雀帝の第二皇女。柏木の妻となったが、柏木の死後に夕霧の熱心な求愛を受け妻となった。' },
+        { id: 'kashiwagi', name: '柏木', reading: 'かしわぎ', house: 'sadaijin', gen: 3, parts: [2], major: true, pos: [-7.5, GEN_Y[3], 1], bio: '頭中将の長男。女三の宮への抑えがたい思慕から密通し、実子・薫をもうけるが、光源氏への畏怖と罪悪感から病死した。' },
+        { id: 'yugiri', name: '夕霧', reading: 'ゆうぎり', house: 'genji', gen: 3, parts: [1, 2, 3], major: true, pos: [-5.5, GEN_Y[3], 8], bio: '光源氏と葵の上の長男。真面目な性格で幼馴染の雲居の雁を正妻とするが、後に柏木未亡人の落葉の宮も妻に迎えた。' },
+        { id: 'kumoi', name: '雲居の雁', reading: 'くもいのかり', house: 'sadaijin', gen: 3, parts: [1, 2], major: false, pos: [-11.5, GEN_Y[3], 7.5], bio: '頭中将の娘。従兄弟である夕霧と幼少期から相思相愛となり正妻となる。' },
+        { id: 'tamakazura', name: '玉鬘', reading: 'たまかずら', house: 'sadaijin', gen: 3, parts: [1, 2], major: false, pos: [-14, GEN_Y[3], 12], bio: '頭中将と夕顔の娘。九州で育ったのち光源氏の養女として六条院に入り、多くの求婚者の中から髭黒の妻となった。' },
+        { id: 'oigimi', name: '宇治の大君', reading: 'うじのおおいぎみ', house: 'uji', gen: 3, parts: [3], major: true, pos: [2.5, GEN_Y[3], 12], bio: '宇治八の宮の長女。父の遺言を守り薫の求愛を拒み続け、妹・中君の行く末を案じながら若くして世を去った。' },
+        { id: 'nakanokimi', name: '宇治の中君', reading: 'うじのなかのきみ', house: 'uji', gen: 3, parts: [3], major: true, pos: [9.5, GEN_Y[3], 10], bio: '宇治八の宮の次女。薫の仲介で匂宮と結ばれ二条院に迎えられる。異母妹・浮舟を案じた。' },
+        { id: 'ukifune', name: '浮舟', reading: 'うきふね', house: 'uji', gen: 3, parts: [3], major: true, pos: [6, GEN_Y[3], 15], bio: '宇治八の宮と女房・中将の君の娘（大君・中君の異母妹）。薫と匂宮の二人に愛され苦悩の末に宇治川入水を図り、のちに救われ出家した。' },
+
+        // --- GEN 4 (y = -12.5) ---
+        { id: 'kaoru', name: '薫', reading: 'かおる', house: 'uji', gen: 4, parts: [2, 3], major: true, pos: [-1.5, GEN_Y[4], 6.5], bio: '宇治十帖の主人公。表向きは光源氏と女三の宮の子だが、実は柏木と女三の宮の不義の子。出生の秘密に悩み仏道へ傾倒する。' },
+        { id: 'niou', name: '匂宮', reading: 'におうのみや', house: 'uji', gen: 4, parts: [3], major: true, pos: [8.5, GEN_Y[4], 6], bio: '今上帝と明石の中宮の第三皇子（光源氏の孫）。華やかで情熱的な貴公子。中君を妻とし、さらに浮舟にも言い寄った。' }
+      ];
+
+      // ==========================================
+      // 3. GROUNDED RELATIONSHIPS (Edges)
+      // ==========================================
+      const EDGES = [
+        // --- 血縁 (blood: 実親子・兄妹) ---
+        { source: 'kiritsubo_tei', target: 'genji', type: 'blood', label: '実父→子', directed: true },
+        { source: 'kiritsubo_koi', target: 'genji', type: 'blood', label: '実母→子', directed: true },
+        { source: 'kiritsubo_tei', target: 'suzaku', type: 'blood', label: '実父→子', directed: true },
+        { source: 'kokiden', target: 'suzaku', type: 'blood', label: '実母→子', directed: true },
+        { source: 'kiritsubo_tei', target: 'hachinomiya', type: 'blood', label: '実父→第八皇子', directed: true },
+        { source: 'kiritsubo_tei', target: 'omiya', type: 'blood', label: '兄妹', directed: false },
+        { source: 'fujitsubo', target: 'shikibukyo', type: 'blood', label: '兄妹', directed: false },
+        { source: 'udaijin', target: 'kokiden', type: 'blood', label: '実父→娘', directed: true },
+        { source: 'udaijin', target: 'oborozukiyo', type: 'blood', label: '実父→娘', directed: true },
+        { source: 'sadaijin', target: 'aoi', type: 'blood', label: '実父→娘', directed: true },
+        { source: 'omiya', target: 'aoi', type: 'blood', label: '実母→娘', directed: true },
+        { source: 'sadaijin', target: 'to_no_chujo', type: 'blood', label: '実父→子', directed: true },
+        { source: 'omiya', target: 'to_no_chujo', type: 'blood', label: '実母→子', directed: true },
+        { source: 'shikibukyo', target: 'murasaki', type: 'blood', label: '実父→娘', directed: true },
+        { source: 'genji', target: 'yugiri', type: 'blood', label: '実父→子', directed: true },
+        { source: 'aoi', target: 'yugiri', type: 'blood', label: '実母→子', directed: true },
+        { source: 'genji', target: 'akashi_chugu', type: 'blood', label: '実父→娘', directed: true },
+        { source: 'akashi_kimi', target: 'akashi_chugu', type: 'blood', label: '実母→娘', directed: true },
+        { source: 'rokujo', target: 'akikonomu', type: 'blood', label: '実母→娘', directed: true },
+        { source: 'to_no_chujo', target: 'kashiwagi', type: 'blood', label: '実父→長男', directed: true },
+        { source: 'to_no_chujo', target: 'kumoi', type: 'blood', label: '実父→娘', directed: true },
+        { source: 'to_no_chujo', target: 'tamakazura', type: 'blood', label: '実父→娘', directed: true },
+        { source: 'yugao', target: 'tamakazura', type: 'blood', label: '実母→娘', directed: true },
+        { source: 'suzaku', target: 'kinjo', type: 'blood', label: '実父→皇子', directed: true },
+        { source: 'suzaku', target: 'onna_san', type: 'blood', label: '実父→第三皇女', directed: true },
+        { source: 'suzaku', target: 'ochiba', type: 'blood', label: '実父→第二皇女', directed: true },
+        { source: 'kinjo', target: 'niou', type: 'blood', label: '実父→第三皇子', directed: true },
+        { source: 'akashi_chugu', target: 'niou', type: 'blood', label: '実母→子', directed: true },
+        { source: 'hachinomiya', target: 'oigimi', type: 'blood', label: '実父→長女', directed: true },
+        { source: 'hachinomiya', target: 'nakanokimi', type: 'blood', label: '実父→次女', directed: true },
+        { source: 'hachinomiya', target: 'ukifune', type: 'blood', label: '実父→三女', directed: true },
+
+        // --- 婚姻・恋人・思慕 (romance) ---
+        { source: 'kiritsubo_tei', target: 'kiritsubo_koi', type: 'romance', label: '寵愛', directed: false },
+        { source: 'kiritsubo_tei', target: 'kokiden', type: 'romance', label: '妃', directed: false },
+        { source: 'kiritsubo_tei', target: 'fujitsubo', type: 'romance', label: '中宮', directed: false },
+        { source: 'sadaijin', target: 'omiya', type: 'romance', label: '夫妻', directed: false },
+        { source: 'genji', target: 'aoi', type: 'romance', label: '正妻', directed: false },
+        { source: 'genji', target: 'murasaki', type: 'romance', label: '事実上の正妻', directed: false },
+        { source: 'genji', target: 'akashi_kimi', type: 'romance', label: '妻妾', directed: false },
+        { source: 'genji', target: 'rokujo', type: 'romance', label: '年上の恋人', directed: false },
+        { source: 'genji', target: 'yugao', type: 'romance', label: '恋人', directed: false },
+        { source: 'genji', target: 'hanachirusato', type: 'romance', label: '妻妾', directed: false },
+        { source: 'genji', target: 'onna_san', type: 'romance', label: '晩年の正妻', directed: false },
+        { source: 'to_no_chujo', target: 'yugao', type: 'romance', label: '元恋人', directed: false },
+        { source: 'suzaku', target: 'oborozukiyo', type: 'romance', label: '尚侍・寵愛', directed: false },
+        { source: 'reizei', target: 'akikonomu', type: 'romance', label: '中宮', directed: false },
+        { source: 'kinjo', target: 'akashi_chugu', type: 'romance', label: '中宮', directed: false },
+        { source: 'yugiri', target: 'kumoi', type: 'romance', label: '正妻', directed: false },
+        { source: 'yugiri', target: 'ochiba', type: 'romance', label: '妻（柏木没後）', directed: false },
+        { source: 'kashiwagi', target: 'ochiba', type: 'romance', label: '正妻', directed: false },
+        { source: 'higekuro', target: 'tamakazura', type: 'romance', label: '夫妻', directed: false },
+        { source: 'kaoru', target: 'oigimi', type: 'romance', label: '思慕（未遂）', directed: false },
+        { source: 'niou', target: 'nakanokimi', type: 'romance', label: '夫妻', directed: false },
+        { source: 'kaoru', target: 'ukifune', type: 'romance', label: '宇治に匿う', directed: false },
+        { source: 'niou', target: 'ukifune', type: 'romance', label: '強引に契る', directed: false },
+
+        // --- 密通・秘密の実子 (secret) ---
+        { source: 'genji', target: 'fujitsubo', type: 'secret', label: '密通（義母）', directed: false },
+        { source: 'genji', target: 'reizei', type: 'secret', label: '実父（秘密）', directed: true },
+        { source: 'fujitsubo', target: 'reizei', type: 'secret', label: '実母', directed: true },
+        { source: 'genji', target: 'oborozukiyo', type: 'secret', label: '密通', directed: false },
+        { source: 'kashiwagi', target: 'onna_san', type: 'secret', label: '密通', directed: false },
+        { source: 'kashiwagi', target: 'kaoru', type: 'secret', label: '実父（秘密）', directed: true },
+        { source: 'onna_san', target: 'kaoru', type: 'secret', label: '実母', directed: true },
+
+        // --- 養親子・表向きの父 (adoptive) ---
+        { source: 'kiritsubo_tei', target: 'reizei', type: 'adoptive', label: '表向きの父', directed: true },
+        { source: 'genji', target: 'kaoru', type: 'adoptive', label: '表向きの父', directed: true },
+        { source: 'genji', target: 'akikonomu', type: 'adoptive', label: '養父→養女', directed: true },
+        { source: 'genji', target: 'tamakazura', type: 'adoptive', label: '養父→養女', directed: true },
+        { source: 'murasaki', target: 'akashi_chugu', type: 'adoptive', label: '養母→養女', directed: true },
+        { source: 'hanachirusato', target: 'yugiri', type: 'adoptive', label: '養母→養子', directed: true }
+      ];
+
+      const charMap = new Map(CHARACTERS.map(c => [c.id, c]));
+
+      // ==========================================
+      // 3B. ALL 54 CHAPTERS (源氏物語 五十四帖)
+      // ==========================================
+      const CHAPTERS = [
+        { num: 1, title: '桐壺', reading: 'きりつぼ', part: 1, desc: '光源氏の誕生、母・桐壺更衣の死、藤壺の入内、元服と葵の上との結婚。', chars: ['kiritsubo_tei', 'kiritsubo_koi', 'kokiden', 'udaijin', 'fujitsubo', 'sadaijin', 'omiya', 'genji', 'suzaku', 'aoi', 'to_no_chujo'] },
+        { num: 2, title: '帚木', reading: 'ははきぎ', part: 1, desc: '光源氏と頭中将らが女性論を交わす「雨夜の品定め」。夕顔の昔話が出る。', chars: ['genji', 'to_no_chujo', 'aoi', 'sadaijin', 'fujitsubo', 'yugao'] },
+        { num: 3, title: '空蝉', reading: 'うつせみ', part: 1, desc: '中流の女性への関心を深める光源氏。二条院での日々。', chars: ['genji', 'to_no_chujo', 'aoi'] },
+        { num: 4, title: '夕顔', reading: 'ゆうがお', part: 1, desc: '六条御息所のもとへ通う途中、頭中将の元恋人・夕顔と結ばれるが、夕顔は急死する。', chars: ['genji', 'yugao', 'rokujo', 'to_no_chujo', 'aoi', 'tamakazura'] },
+        { num: 5, title: '若紫', reading: 'わかむらさき', part: 1, desc: '北山で藤壺の姪・紫の上を見初める。藤壺との密通で藤壺が懐妊。', chars: ['genji', 'murasaki', 'fujitsubo', 'shikibukyo', 'kiritsubo_tei', 'aoi', 'to_no_chujo'] },
+        { num: 6, title: '末摘花', reading: 'すえつむはな', part: 1, desc: '夕顔を偲びつつ常陸宮の姫君と関わる。頭中将との恋の鞘当てと紫の上の成長。', chars: ['genji', 'murasaki', 'to_no_chujo', 'aoi'] },
+        { num: 7, title: '紅葉賀', reading: 'もみじが', part: 1, desc: '光源氏と頭中将の青海波の舞。藤壺が源氏に瓜二つの皇子（冷泉帝）を出産。', chars: ['genji', 'fujitsubo', 'kiritsubo_tei', 'reizei', 'kokiden', 'suzaku', 'murasaki', 'aoi', 'to_no_chujo'] },
+        { num: 8, title: '花宴', reading: 'はなのえん', part: 1, desc: '桜の宴の夜、光源氏が右大臣の娘・朧月夜と密かに契りを交わす。', chars: ['genji', 'oborozukiyo', 'udaijin', 'kokiden', 'kiritsubo_tei', 'suzaku', 'fujitsubo', 'to_no_chujo'] },
+        { num: 9, title: '葵', reading: 'あおい', part: 1, desc: '朱雀帝即位。車争いの末、六条御息所の生霊に苦しんだ葵の上が夕霧を産み急逝。紫の上と新枕。', chars: ['genji', 'aoi', 'rokujo', 'akikonomu', 'yugiri', 'murasaki', 'sadaijin', 'omiya', 'to_no_chujo', 'kiritsubo_tei', 'suzaku', 'kokiden'] },
+        { num: 10, title: '賢木', reading: 'さかき', part: 1, desc: '六条御息所と秋好中宮が伊勢へ下向。桐壺院崩御、藤壺出家。朧月夜との密通が右大臣に発覚。', chars: ['genji', 'rokujo', 'akikonomu', 'kiritsubo_tei', 'fujitsubo', 'suzaku', 'kokiden', 'udaijin', 'oborozukiyo', 'reizei', 'sadaijin', 'to_no_chujo'] },
+        { num: 11, title: '花散里', reading: 'はなちるさと', part: 1, desc: '失意の光源氏が、穏やかな人柄の花散里を訪ね心を慰める。', chars: ['genji', 'hanachirusato', 'kiritsubo_tei'] },
+        { num: 12, title: '須磨', reading: 'すま', part: 1, desc: '右大臣家の圧迫を受け、光源氏が自ら須磨へ退去。紫の上や頭中将らとの別れ。', chars: ['genji', 'murasaki', 'fujitsubo', 'hanachirusato', 'oborozukiyo', 'suzaku', 'kokiden', 'udaijin', 'sadaijin', 'omiya', 'to_no_chujo', 'yugiri', 'rokujo'] },
+        { num: 13, title: '明石', reading: 'あかし', part: 1, desc: '嵐を経て明石へ移った光源氏が明石の君と結ばれる。朱雀帝の召還により帰京。', chars: ['genji', 'akashi_kimi', 'murasaki', 'suzaku', 'kokiden', 'fujitsubo', 'reizei', 'kiritsubo_tei'] },
+        { num: 14, title: '澪標', reading: 'みおつくし', part: 1, desc: '冷泉帝が即位。明石の君が姫君（明石の中宮）を出産。六条御息所が秋好中宮を源氏に託し逝去。', chars: ['genji', 'reizei', 'fujitsubo', 'suzaku', 'akashi_kimi', 'akashi_chugu', 'murasaki', 'rokujo', 'akikonomu', 'sadaijin', 'to_no_chujo', 'hanachirusato'] },
+        { num: 15, title: '蓬生', reading: 'よもぎう', part: 1, desc: '帰京した光源氏が荒廃した邸で待ち続けた末摘花を再訪し庇護する。', chars: ['genji', 'murasaki', 'hanachirusato'] },
+        { num: 16, title: '関屋', reading: 'せきや', part: 1, desc: '石山詣の途中、光源氏が逢坂の関で空蝉の一行と再会する。', chars: ['genji'] },
+        { num: 17, title: '絵合', reading: 'えあわせ', part: 1, desc: '光源氏の養女・秋好中宮と頭中将の娘が冷泉帝の後宮で絵合を競い、源氏方が勝利。', chars: ['genji', 'akikonomu', 'reizei', 'fujitsubo', 'suzaku', 'to_no_chujo', 'murasaki'] },
+        { num: 18, title: '松風', reading: 'まつかぜ', part: 1, desc: '明石の君が幼い明石の姫君とともに上京し、大堰の山荘に移る。', chars: ['genji', 'akashi_kimi', 'akashi_chugu', 'murasaki', 'hanachirusato'] },
+        { num: 19, title: '薄雲', reading: 'うすぐも', part: 1, desc: '明石の姫君を紫の上の養女に迎える。藤壺崩御、冷泉帝が実父は光源氏であると知る。', chars: ['genji', 'fujitsubo', 'reizei', 'murasaki', 'akashi_kimi', 'akashi_chugu', 'akikonomu', 'sadaijin'] },
+        { num: 20, title: '朝顔', reading: 'あさがお', part: 1, desc: '光源氏が朝顔の姫君に言い寄り紫の上が不安を抱く。藤壺への追慕。', chars: ['genji', 'murasaki', 'fujitsubo', 'shikibukyo'] },
+        { num: 21, title: '少女', reading: 'おとめ', part: 1, desc: '夕霧と頭中将の娘・雲居の雁の幼恋を頭中将が引き裂く。壮麗な六条院が完成。', chars: ['genji', 'yugiri', 'kumoi', 'to_no_chujo', 'omiya', 'murasaki', 'hanachirusato', 'akashi_kimi', 'akikonomu', 'reizei'] },
+        { num: 22, title: '玉鬘', reading: 'たまかずら', part: 1, desc: '九州で育った頭中将と夕顔の娘・玉鬘が上京し、光源氏の養女として六条院に入る。', chars: ['genji', 'tamakazura', 'to_no_chujo', 'yugao', 'murasaki', 'hanachirusato', 'akashi_kimi'] },
+        { num: 23, title: '初音', reading: 'はつね', part: 1, desc: '六条院の新春。光源氏が紫の上・花散里・玉鬘・明石の君らを訪ね歩く。', chars: ['genji', 'murasaki', 'akashi_chugu', 'akashi_kimi', 'hanachirusato', 'tamakazura'] },
+        { num: 24, title: '胡蝶', reading: 'こちょう', part: 1, desc: '六条院の春の船楽。玉鬘に柏木や髭黒ら多くの貴公子が求婚する。', chars: ['genji', 'tamakazura', 'murasaki', 'akikonomu', 'kashiwagi', 'higekuro', 'yugiri'] },
+        { num: 25, title: '蛍', reading: 'ほたる', part: 1, desc: '蛍の光に玉鬘の美貌が浮かぶ。光源氏と玉鬘の物語論。', chars: ['genji', 'tamakazura', 'murasaki', 'hanachirusato', 'to_no_chujo'] },
+        { num: 26, title: '常夏', reading: 'とこなつ', part: 1, desc: '頭中将が玉鬘の行方を案じる一方、夕霧と雲居の雁の仲をなおも許さない。', chars: ['genji', 'tamakazura', 'to_no_chujo', 'yugiri', 'kumoi', 'kashiwagi'] },
+        { num: 27, title: '篝火', reading: 'かがりび', part: 1, desc: '初秋の夜、篝火のもとで光源氏が玉鬘への抑えがたい思いを語る。', chars: ['genji', 'tamakazura', 'yugiri', 'kashiwagi'] },
+        { num: 28, title: '野分', reading: 'のわき', part: 1, desc: '激しい台風の朝、夕霧が六条院で見舞いに駆けつけ、紫の上の美しさを垣間見る。', chars: ['yugiri', 'murasaki', 'genji', 'tamakazura', 'akashi_chugu', 'hanachirusato', 'akikonomu', 'omiya'] },
+        { num: 29, title: '行幸', reading: 'みゆき', part: 1, desc: '冷泉帝の大原野行幸。光源氏が頭中将に玉鬘が実娘であることを明かす。', chars: ['genji', 'tamakazura', 'to_no_chujo', 'reizei', 'omiya', 'kashiwagi'] },
+        { num: 30, title: '藤袴', reading: 'ふじばかま', part: 1, desc: '大宮逝去。夕霧が玉鬘に思いを伝え、柏木や髭黒も求婚を競う。', chars: ['tamakazura', 'yugiri', 'kashiwagi', 'higekuro', 'genji', 'to_no_chujo', 'omiya'] },
+        { num: 31, title: '真木柱', reading: 'まきばしら', part: 1, desc: '髭黒が強引に玉鬘を妻に迎える。髭黒の元の正妻（式部卿宮の娘）は実家へ引き取られる。', chars: ['higekuro', 'tamakazura', 'genji', 'to_no_chujo', 'shikibukyo', 'murasaki', 'reizei'] },
+        { num: 32, title: '梅枝', reading: 'うめがえ', part: 1, desc: '明石の姫君の東宮（のちの今上帝）入内準備。薫物合せと手本集め。', chars: ['genji', 'akashi_chugu', 'murasaki', 'akashi_kimi', 'kinjo', 'yugiri', 'kumoi', 'to_no_chujo'] },
+        { num: 33, title: '藤裏葉', reading: 'ふじのうらば', part: 1, desc: '頭中将が夕霧と雲居の雁の結婚を許諾。明石の姫君入内、光源氏は准太上天皇となり第一部の頂点へ。', chars: ['genji', 'yugiri', 'kumoi', 'to_no_chujo', 'kashiwagi', 'akashi_chugu', 'kinjo', 'akashi_kimi', 'murasaki', 'reizei', 'suzaku'] },
+        { num: 34, title: '若菜上', reading: 'わかなじょう', part: 2, desc: '朱雀院の懇願で女三の宮が光源氏の正妻に降嫁。明石の女御が皇子を出産。蹴鞠の日に柏木が女三の宮を垣間見る。', chars: ['genji', 'suzaku', 'onna_san', 'murasaki', 'kashiwagi', 'yugiri', 'akashi_chugu', 'akashi_kimi', 'kinjo', 'oborozukiyo', 'to_no_chujo'] },
+        { num: 35, title: '若菜下', reading: 'わかなげ', part: 2, desc: '今上帝即位。紫の上が病に倒れた隙に、柏木と女三の宮が密通し女三の宮が懐妊。光源氏が柏木の手紙を発見する。', chars: ['genji', 'onna_san', 'kashiwagi', 'murasaki', 'suzaku', 'kinjo', 'akashi_chugu', 'ochiba', 'yugiri', 'rokujo', 'to_no_chujo', 'reizei'] },
+        { num: 36, title: '柏木', reading: 'かしわぎ', part: 2, desc: '女三の宮が薫を出産し出家。罪悪感に苛まれた柏木は夕霧に後事を託して病死する。', chars: ['kashiwagi', 'onna_san', 'kaoru', 'genji', 'suzaku', 'ochiba', 'yugiri', 'to_no_chujo', 'kumoi'] },
+        { num: 37, title: '横笛', reading: 'よこぶえ', part: 2, desc: '柏木の一周忌。夕霧が落葉の宮を訪ね柏木遺愛の横笛を託される。薫の無邪気な成長。', chars: ['yugiri', 'ochiba', 'kumoi', 'kashiwagi', 'genji', 'kaoru', 'onna_san', 'akashi_chugu', 'niou'] },
+        { num: 38, title: '鈴虫', reading: 'すずむし', part: 2, desc: '女三の宮の持仏開眼供養と鈴虫の宴。秋好中宮が母・六条御息所の供養を願う。', chars: ['genji', 'onna_san', 'reizei', 'akikonomu', 'rokujo', 'yugiri', 'suzaku'] },
+        { num: 39, title: '夕霧', reading: 'ゆうぎり', part: 2, desc: '真面目な夕霧が落葉の宮に強く求愛し妻に迎える。正妻・雲居の雁が激しく嫉妬。', chars: ['yugiri', 'ochiba', 'kumoi', 'genji', 'murasaki', 'to_no_chujo', 'hanachirusato'] },
+        { num: 40, title: '御法', reading: 'みのり', part: 2, desc: '病床の紫の上が法華経千部供養を営み、明石の中宮や匂宮に看取られながら逝去する。', chars: ['murasaki', 'genji', 'akashi_chugu', 'niou', 'yugiri', 'hanachirusato', 'akashi_kimi'] },
+        { num: 41, title: '幻', reading: 'まぼろし', part: 2, desc: '紫の上を失った光源氏が四季折々の思い出に沈み、出家を決意して物語から退場する。', chars: ['genji', 'murasaki', 'niou', 'kaoru', 'yugiri', 'akashi_chugu', 'akashi_kimi', 'hanachirusato', 'onna_san'] },
+        { num: 42, title: '匂宮', reading: 'におうのみや', part: 3, desc: '光源氏没後。出生に疑問を抱く薫と、華やかな皇子・匂宮が並び称される新時代の幕開け。', chars: ['kaoru', 'niou', 'kinjo', 'akashi_chugu', 'onna_san', 'yugiri', 'reizei', 'akikonomu'] },
+        { num: 43, title: '紅梅', reading: 'こうばい', part: 3, desc: '頭中将の次男・紅梅大納言が匂宮を娘の婿にと望む。', chars: ['niou', 'kaoru', 'kinjo', 'akashi_chugu', 'to_no_chujo'] },
+        { num: 44, title: '竹河', reading: 'たけかわ', part: 3, desc: '髭黒没後の玉鬘一家と、薫や冷泉院をめぐる玉鬘の姫君たちの縁談。', chars: ['tamakazura', 'higekuro', 'kaoru', 'reizei', 'yugiri'] },
+        { num: 45, title: '橋姫', reading: 'はしひめ', part: 3, desc: '宇治十帖開始。薫が宇治に隠棲する八の宮のもとへ通い、大君・中君を垣間見る。弁の君から出生の秘密を知る。', chars: ['kaoru', 'hachinomiya', 'oigimi', 'nakanokimi', 'niou', 'kashiwagi', 'onna_san', 'reizei'] },
+        { num: 46, title: '椎本', reading: 'しいがもと', part: 3, desc: '匂宮も宇治へ関心を寄せる。八の宮が二人の姫君を薫に託して逝去。', chars: ['hachinomiya', 'oigimi', 'nakanokimi', 'kaoru', 'niou', 'yugiri'] },
+        { num: 47, title: '総角', reading: 'あげまき', part: 3, desc: '薫は大君に求愛するも拒まれ、中君を匂宮と結びつける。大君は心労の末に若くして逝去。', chars: ['kaoru', 'oigimi', 'nakanokimi', 'niou', 'akashi_chugu', 'kinjo', 'yugiri'] },
+        { num: 48, title: '早蕨', reading: 'さわらび', part: 3, desc: '大君を失った悲しみの中、中君は匂宮に迎えられ宇治を離れて京の二条院へ移る。', chars: ['nakanokimi', 'niou', 'kaoru', 'oigimi', 'hanachirusato'] },
+        { num: 49, title: '宿木', reading: 'やどりぎ', part: 3, desc: '匂宮が夕霧の娘（六の君）とも結婚し中君は苦悩。中君は薫に異母妹・浮舟の存在を明かす。', chars: ['kaoru', 'niou', 'nakanokimi', 'ukifune', 'yugiri', 'kinjo', 'akashi_chugu', 'hachinomiya'] },
+        { num: 50, title: '東屋', reading: 'あずまや', part: 3, desc: '東国で育った浮舟が上京。二条院で匂宮に言い寄られたため、薫が浮舟を宇治の山荘へ匿う。', chars: ['ukifune', 'kaoru', 'niou', 'nakanokimi', 'hachinomiya'] },
+        { num: 51, title: '浮舟', reading: 'うきふね', part: 3, desc: '匂宮が薫を装って宇治へ忍び込み浮舟と契る。薫と匂宮の板挟みになった浮舟は宇治川入水を決意する。', chars: ['ukifune', 'kaoru', 'niou', 'nakanokimi', 'akashi_chugu'] },
+        { num: 52, title: '蜻蛉', reading: 'かげろう', part: 3, desc: '浮舟失踪。入水死したと信じた薫と匂宮が深い喪失感に沈み、女君たちを回想する。', chars: ['kaoru', 'niou', 'ukifune', 'nakanokimi', 'akashi_chugu', 'kinjo', 'oigimi'] },
+        { num: 53, title: '手習', reading: 'てならい', part: 3, desc: '横川僧都に救われた浮舟が小野の里で記憶を取り戻し、俗世を絶つため出家する。', chars: ['ukifune', 'kaoru', 'niou', 'akashi_chugu'] },
+        { num: 54, title: '夢浮橋', reading: 'ゆめのうきはし', part: 3, desc: '浮舟の生存と出家を知った薫が弟を通じて文を送るが、浮舟は面会を拒み物語は余韻を残して幕を閉じる。', chars: ['kaoru', 'ukifune', 'akashi_chugu', 'niou'] }
+      ];
+
+      // Compute first appearance chapter for cumulative mode
+      const charFirstChapter = new Map();
+      CHARACTERS.forEach(c => charFirstChapter.set(c.id, 99));
+      CHAPTERS.forEach(ch => {
+        ch.chars.forEach(cid => {
+          if (ch.num < (charFirstChapter.get(cid) || 99)) {
+            charFirstChapter.set(cid, ch.num);
+          }
+        });
+      });
+
+      // ==========================================
+      // 3C. BEGINNER MODE (13 CORE CAST) & 6-STEP TOUR
+      // ==========================================
+      const BEGINNER_IDS = new Set([
+        'kiritsubo_tei', 'fujitsubo', 'genji', 'murasaki', 'aoi', 'to_no_chujo',
+        'reizei', 'akashi_chugu', 'onna_san', 'kashiwagi', 'kaoru', 'niou', 'ukifune'
+      ]);
+
+      const CHAR_ROLES = {
+        kiritsubo_tei: '光源氏の父・物語の出発点となる帝',
+        kiritsubo_koi: '光源氏の亡き実母',
+        kokiden: '朱雀帝の母・光源氏の政敵',
+        udaijin: '右大臣派のトップ・光源氏の政敵',
+        fujitsubo: '光源氏の義母・禁断の恋の相手',
+        shikibukyo: '紫の上の実父・藤壺の兄',
+        sadaijin: '光源氏の強力な後ろ盾（義父）',
+        omiya: '桐壺帝の妹・葵の上と頭中将の母',
+        genji: '前半の主人公・絶世の美男子',
+        suzaku: '光源氏の異母兄・女三の宮の父',
+        oborozukiyo: '敵陣営の姫・源氏との密通が追放の原因に',
+        murasaki: '光源氏の最愛のパートナー（事実上の正妻）',
+        aoi: '光源氏の最初の正妻・夕霧の母',
+        to_no_chujo: '光源氏の親友兼ライバル・柏木の父',
+        yugao: '儚く急逝した恋人・玉鬘の母',
+        higekuro: '玉鬘を強引に妻にした貴族',
+        akashi_kimi: '地方で出会った女性・明石の中宮の実母',
+        rokujo: '誇り高き年上の恋人・嫉妬で生霊に',
+        hanachirusato: '穏やかな心の支え・夕霧の養母',
+        hachinomiya: '宇治に隠棲した皇子・宇治三姉妹の父',
+        reizei: '表は源氏の弟・実は源氏と藤壺の子',
+        akikonomu: '六条御息所の娘・源氏の養女で冷泉帝の后',
+        kinjo: '朱雀帝の皇子・明石の中宮の夫で匂宮の父',
+        akashi_chugu: '光源氏の娘・天皇の后となり栄華を築く',
+        onna_san: '光源氏の晩年の正妻・柏木と密通し薫を産む',
+        ochiba: '柏木の妻・のち夕霧の妻となる皇女',
+        kashiwagi: '頭中将の長男・女三の宮と密通した薫の実父',
+        yugiri: '光源氏の真面目な長男',
+        kumoi: '頭中将の娘・夕霧と結ばれた幼馴染',
+        tamakazura: '頭中将と夕顔の娘・光源氏の養女',
+        oigimi: '宇治の長女・薫の愛を拒み早世',
+        nakanokimi: '宇治の次女・匂宮の妻',
+        ukifune: '宇治の三女・薫と匂宮の板挟みになるヒロイン',
+        kaoru: '後半（宇治十帖）の主人公・実は柏木の子',
+        niou: '光源氏の孫・恋多き華やかな皇子'
+      };
+
+      const TOUR_STEPS = [
+        {
+          badge: '導入',
+          title: '30秒でつかむ源氏物語の全体像',
+          body: '源氏物語は大きく「光源氏の栄華と苦悩（前半）」と「次世代・薫と匂宮の宇治十帖（後半）」の2つの時代でできています。まずは主要13名に絞って表示中。下のボタンで6段階の物語を立体カメラで辿れます。',
+          tip: '見方のコツ：上が親世代、下が子世代。ピンクの点線は物語を動かす「秘密の恋（密通）」です。',
+          nodes: null,
+          edgesMode: 'default',
+          camera: { target: [0, 0.5, 1.5], radius: 44, theta: 0.52, phi: 1.12 }
+        },
+        {
+          badge: 'STEP 1 / 6',
+          title: '光源氏の誕生と「禁断の恋」',
+          body: '帝（桐壺帝）の皇子として生まれた光源氏は、亡き母にそっくりな義母・藤壺と密通します。生まれた皇子（冷泉帝）は、表向き「桐壺帝の子」として育てられ、これが物語最大の秘密になります。',
+          tip: '注目：桐壺帝→冷泉帝のグレー点線（表向きの父）と、光源氏→冷泉帝のピンク点線（実父）を見比べてみてください。',
+          nodes: ['kiritsubo_tei', 'kiritsubo_koi', 'fujitsubo', 'genji', 'reizei'],
+          edgesMode: 'tour',
+          camera: { target: [-2.5, 5.5, -4.5], radius: 26, theta: 0.35, phi: 1.25 }
+        },
+        {
+          badge: 'STEP 2 / 6',
+          title: '理想の妻・紫の上とライバル頭中将',
+          body: '最初の正妻・葵の上を早くに亡くした光源氏は、藤壺の姪である少女・紫の上を引き取り、最愛の妻へと育てます。一方、葵の上の兄・頭中将は生涯の親友かつライバルで、子ども世代まで縁が続きます。',
+          tip: '注目：紫の上は藤壺の姪（ピンク系）。源氏が藤壺の面影を追い求めたことが色分けからも分かります。',
+          nodes: ['genji', 'murasaki', 'fujitsubo', 'aoi', 'to_no_chujo', 'yugiri'],
+          edgesMode: 'tour',
+          camera: { target: [-6.5, 3.5, 1.5], radius: 26, theta: -0.35, phi: 1.18 }
+        },
+        {
+          badge: 'STEP 3 / 6',
+          title: '栄華の頂点「六条院」の完成',
+          body: '一時は政争で都を離れますが、明石で出会った明石の君との間に娘（明石の中宮）が誕生。紫の上の養女として育てて天皇（今上帝）の后に送り込み、光源氏は絶頂期を迎えます。',
+          tip: '注目：実母（明石の君）と養母（紫の上）の2本の線が明石の中宮へつながり、次の皇子・匂宮へと続きます。',
+          nodes: ['genji', 'murasaki', 'akashi_kimi', 'akashi_chugu', 'kinjo', 'niou'],
+          edgesMode: 'tour',
+          camera: { target: [4.0, -0.5, 2.0], radius: 28, theta: 0.75, phi: 1.15 }
+        },
+        {
+          badge: 'STEP 4 / 6',
+          title: '因果応報 — もうひとつの密通',
+          body: '晩年、兄・朱雀帝の娘（女三の宮）を正妻に迎えますが、頭中将の長男・柏木と密通し、薫が生まれます。光源氏はかつて自分が父にしたのと同じ「表の父」の立場を味わうことになります。',
+          tip: '注目：第1世代→第3世代（源氏×藤壺→冷泉帝）と同じ構造が、第2世代→第4世代（柏木×女三の宮→薫）で反復されます。',
+          nodes: ['suzaku', 'genji', 'onna_san', 'kashiwagi', 'to_no_chujo', 'kaoru'],
+          edgesMode: 'tour',
+          camera: { target: [-1.5, -1.5, 0.5], radius: 28, theta: 0.25, phi: 1.28 }
+        },
+        {
+          badge: 'STEP 5 / 6',
+          title: '光源氏の退場と、二人の次世代',
+          body: '最愛の紫の上を失った光源氏は物語から退場します。ここから第3部へ移り、出生の秘密に悩む真面目な「薫」と、光源氏の孫で恋多き皇子「匂宮」の2人が主役になります。',
+          tip: '注目：最下層（第四世代）にいる薫と匂宮の2人。全く対照的な性格の親友かつ恋敵です。',
+          nodes: ['genji', 'murasaki', 'akashi_chugu', 'onna_san', 'kashiwagi', 'kaoru', 'niou'],
+          edgesMode: 'tour',
+          camera: { target: [2.0, -5.0, 3.0], radius: 29, theta: 0.45, phi: 1.22 }
+        },
+        {
+          badge: 'STEP 6 / 6',
+          title: '宇治十帖 — 三姉妹と浮舟の決断',
+          body: '宇治に隠棲した八の宮（源氏の異母弟）の三姉妹をめぐり、薫は大君に、匂宮は中君に惹かれます。やがて異母妹・浮舟が現れ、2人の板挟みになった浮舟は苦悩の末に出家して物語は幕を閉じます。',
+          tip: 'ツアー完了！「全体 35名」に切り替えたり、左の「54帖スライダー」を動かして自由に探索してみてください。',
+          nodes: ['hachinomiya', 'oigimi', 'nakanokimi', 'ukifune', 'kaoru', 'niou'],
+          edgesMode: 'tour',
+          camera: { target: [5.5, -5.5, 10.5], radius: 24, theta: 0.35, phi: 1.15 }
+        }
+      ];
+
+      // ==========================================
+      // 3D. TRIVIAL / QUIRKY GENJI TRIVIA (18 VERIFIED)
+      // ==========================================
+      const TRIVIA_LIST = [
+        { text: '「光源氏」は本名ではなく「キラキラ輝く源さん」という意味のあだ名。物語中で本名は一度も出てこない。', charId: 'genji' },
+        { text: '薫は生まれつき体から良い香りがする特異体質。匂宮はそれに対抗して衣装にお香を大量に焚きしめて張り合っていた。', charId: 'niou' },
+        { text: '柏木が女三の宮を見初めたきっかけは、蹴鞠の日に逃げ出した唐猫が紐で御簾を巻き上げたこと。その後、恋しさのあまり猫を譲り受けて可愛がる。', charId: 'kashiwagi' },
+        { text: '髭黒は玉鬘のもとへ出かけようとした際、錯乱した元の正妻から香炉の灰を頭からぶっかけられたことがある。', charId: 'higekuro' },
+        { text: '源氏物語の登場人物は430〜500人近くいるのに、平安貴族は実名を呼ばない習慣のため、主要キャラの本名がほとんど分からない。', charId: null },
+        { text: '第41帖「幻」の次には「雲隠（くもがくれ）」という巻名だけが伝えられているが、本文は一文字も存在しない。', charId: 'genji' },
+        { text: '源氏物語の中に収められている和歌の数は全部で795首。現代の単行本に直すと約100万文字の超大作。', charId: null },
+        { text: '光源氏は末摘花の鼻先が赤いことに驚愕しつつ、二条院で自分の鼻に紅を塗って紫の上と笑い合うという悪ふざけをしている。', charId: 'murasaki' },
+        { text: '桐壺帝は、冷泉帝が光源氏に瓜二つなのを見ても「美男同士だから似るものだ」と最後まで密通に気づかなかった。', charId: 'kiritsubo_tei' },
+        { text: '頭中将と光源氏は親友かつライバルだが、好色な年配の女房（源典侍）をめぐって2人でふざけ合い、屏風の裏で鉢合わせしたことがある。', charId: 'to_no_chujo' },
+        { text: '夕霧は「まめ人」と呼ばれるほどの超真面目キャラだったが、親友・柏木の死後、未亡人の落葉の宮に猛アタックして妻・雲居の雁に激怒された。', charId: 'yugiri' },
+        { text: '光源氏が須磨へ退去する直接の引き金になったのは、敵陣営の娘・朧月夜との密通現場を彼女の父・右大臣に目撃されたこと。', charId: 'oborozukiyo' },
+        { text: '光源氏と頭中将が「紅葉賀」で舞った「青海波」があまりに美しすぎたため、他の貴族が次に舞うのを嫌がるほどだった。', charId: 'genji' },
+        { text: '紫の上と光源氏が出会ったとき、紫の上はまだ10歳前後の少女。光源氏は祖母が亡くなると半ば強引に自邸へ連れ帰って育てた。', charId: 'murasaki' },
+        { text: '匂宮は宇治に隠された浮舟のもとへ忍び込む際、暗闇に紛れて「薫のふり」をして女房を騙し、寝所へ入り込んだ。', charId: 'ukifune' },
+        { text: '宇治八の宮は仏道に打ち込み「俗聖（ぞくひじり）」と称されたが、女房との間に生まれた三女・浮舟は我が子と認めず追い出した。', charId: 'hachinomiya' },
+        { text: '「光源氏」という通称の元ネタは、第2帖「帚木」の冒頭「光る源氏、名のみことごとしう…」という一文。', charId: 'genji' },
+        { text: '薫は自分が実は柏木の子だと知ったあとも、周囲からはずっと「光源氏の子」として扱われ続け、生涯その秘密を胸に秘めた。', charId: 'kaoru' }
+      ];
+
+      const CHAR_TRIVIA = {
+        genji: '「光源氏」は本名ではなく「キラキラした源さん」というあだ名。物語中で本名は一度も明かされない。',
+        kiritsubo_tei: '冷泉帝が光源氏にそっくりなのに「美男同士だから似るよね」と最後まで密通に気づかなかった。',
+        fujitsubo: '桐壺帝の寵愛を受けた美貌の妃で、世間からは光源氏の「光る君」に対して「輝く日の宮」と呼ばれた。',
+        murasaki: '源氏が鼻の赤い末摘花をからかって自分の鼻に紅を塗った際、一緒になって笑い合うお茶目な一面もあった。',
+        to_no_chujo: '光源氏と好色な老女・源典侍をだしにしてふざけ合い、屏風の裏で鉢合わせするコメディ回がある。',
+        oborozukiyo: '「朧月夜に似るものはなき」と口ずさみながら歩いていたところを酔った光源氏に袖を掴まれたのが出会い。',
+        rokujo: '自分の意思とは無関係に魂が抜け出して生霊になり、目が覚めると自分の衣服から魔除けの芥子（けし）の匂いがして戦慄した。',
+        higekuro: '玉鬘のもとへ出かけようとしたとき、錯乱した元の正妻から香炉の灰を頭から浴びせられた。',
+        kashiwagi: '女三の宮を見初めたきっかけは唐猫が御簾を巻き上げたこと。その後、恋しすぎてその猫を譲り受けて溺愛する。',
+        yugiri: '「まめ人（超真面目）」の代名詞だったが、結局は親友の未亡人・落葉の宮に猛アタックして正妻を激怒させた。',
+        hachinomiya: '「俗聖」と呼ばれるほど仏道に励んだが、女房に生ませた浮舟は我が子と認めず追い出している。',
+        kaoru: '生まれつき体から素晴らしい香りが漂う体質で、夜に隠れていても香りで気づかれてしまうほど。',
+        niou: '薫の天然の体香に張り合うため、衣装に毎日たっぷりお香を焚きしめていた努力家。',
+        ukifune: '匂宮が暗闇で「薫のふり」をして宇治の山荘に忍び込んだことで、2人の板挟み地獄が始まった。'
+      };
+
+      // ==========================================
+      // 4. APPLICATION STATE
+      // ==========================================
+      const state = {
+        selectedId: null,
+        activeArc: 'all',
+        activeChapter: 0,
+        chapterMode: 'focus', // 'focus' | 'cumulative'
+        beginnerMode: true,
+        tourStep: 0,
+        tourOpen: true,
+        activeHouse: null,
+        visibleRels: { blood: true, romance: true, secret: true, adoptive: true },
+        showPlanes: true,
+        showLabels: true,
+        autoRotate: false,
+        focusSecretMode: false
+      };
+
+      // ==========================================
+      // 5. THREE.JS SCENE SETUP
+      // ==========================================
+      const container = document.getElementById('canvas-container');
+      const labelsLayer = document.getElementById('labels-layer');
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x090d1a);
+      scene.fog = new THREE.FogExp2(0x090d1a, 0.0095);
+
+      const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 300);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      container.appendChild(renderer.domElement);
+
+      // Lighting
+      const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.65);
+      scene.add(ambientLight);
+
+      const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.85);
+      dirLight1.position.set(24, 38, 28);
+      scene.add(dirLight1);
+
+      const dirLight2 = new THREE.DirectionalLight(0x93c5fd, 0.4);
+      dirLight2.position.set(-28, -15, -22);
+      scene.add(dirLight2);
+
+      // Subtle starfield / dust background for depth perception
+      const starGeo = new THREE.BufferGeometry();
+      const starCount = 320;
+      const starPos = new Float32Array(starCount * 3);
+      for (let i = 0; i < starCount; i++) {
+        starPos[i * 3] = (Math.random() - 0.5) * 140;
+        starPos[i * 3 + 1] = (Math.random() - 0.5) * 100;
+        starPos[i * 3 + 2] = (Math.random() - 0.5) * 140;
+      }
+      starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+      const starMat = new THREE.PointsMaterial({ color: 0x64748b, size: 0.25, transparent: true, opacity: 0.45 });
+      scene.add(new THREE.Points(starGeo, starMat));
+
+      // ==========================================
+      // 6. GENERATION GUIDE PLANES
+      // ==========================================
+      const planesGroup = new THREE.Group();
+      scene.add(planesGroup);
+
+      const genLabelElements = [];
+      [1, 2, 3, 4].forEach(gen => {
+        const y = GEN_Y[gen];
+        const ringGeo = new THREE.RingGeometry(17.5, 17.7, 64);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: 0x334155,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.45
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = y;
+        planesGroup.add(ring);
+
+        const discGeo = new THREE.CircleGeometry(17.5, 64);
+        const discMat = new THREE.MeshBasicMaterial({
+          color: 0x1e293b,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.09,
+          depthWrite: false
+        });
+        const disc = new THREE.Mesh(discGeo, discMat);
+        disc.rotation.x = -Math.PI / 2;
+        disc.position.y = y;
+        planesGroup.add(disc);
+
+        // Crosshair subtle lines on plane
+        const lineMat = new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.22 });
+        const g1 = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-17.5, y, 0), new THREE.Vector3(17.5, y, 0)]);
+        const g2 = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, y, -17.5), new THREE.Vector3(0, y, 17.5)]);
+        planesGroup.add(new THREE.Line(g1, lineMat));
+        planesGroup.add(new THREE.Line(g2, lineMat));
+
+        const el = document.createElement('div');
+        el.className = 'gen-label';
+        el.textContent = GEN_NAMES[gen];
+        labelsLayer.appendChild(el);
+        genLabelElements.push({ el, pos: new THREE.Vector3(18.6, y, 0) });
+      });
+
+      // ==========================================
+      // 7. BUILD 3D NODES & LABELS
+      // ==========================================
+      const nodesGroup = new THREE.Group();
+      scene.add(nodesGroup);
+
+      const nodeObjects = new Map();
+      const clickableMeshes = [];
+
+      CHARACTERS.forEach(c => {
+        const house = HOUSES[c.house];
+        const radius = c.major ? 0.92 : 0.66;
+
+        const group = new THREE.Group();
+        group.position.set(c.pos[0], c.pos[1], c.pos[2]);
+        nodesGroup.add(group);
+
+        const sphereGeo = new THREE.SphereGeometry(radius, 28, 28);
+        const sphereMat = new THREE.MeshPhongMaterial({
+          color: house.hex,
+          emissive: house.hex,
+          emissiveIntensity: c.major ? 0.32 : 0.2,
+          shininess: 65,
+          transparent: true,
+          opacity: 1
+        });
+        const sphere = new THREE.Mesh(sphereGeo, sphereMat);
+        sphere.userData = { charId: c.id };
+        group.add(sphere);
+        clickableMeshes.push(sphere);
+
+        // Subtle orbital ring around each node
+        const ringGeo = new THREE.TorusGeometry(radius * 1.38, 0.045, 12, 40);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: house.hex,
+          transparent: true,
+          opacity: c.major ? 0.65 : 0.32
+        });
+        const halo = new THREE.Mesh(ringGeo, ringMat);
+        halo.rotation.x = Math.PI / 2;
+        group.add(halo);
+
+        // Selection ring (hidden unless selected)
+        const selGeo = new THREE.TorusGeometry(radius * 1.75, 0.08, 12, 48);
+        const selMat = new THREE.MeshBasicMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0
+        });
+        const selRing = new THREE.Mesh(selGeo, selMat);
+        selRing.rotation.x = Math.PI / 2;
+        group.add(selRing);
+
+        // Projected HTML label
+        const labelEl = document.createElement('button');
+        labelEl.type = 'button';
+        labelEl.className = 'node-label';
+        labelEl.innerHTML = `<span style="width:7px;height:7px;border-radius:9999px;background:${house.color};display:inline-block;flex-shrink:0;"></span><span>${c.name}</span>`;
+        labelEl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectCharacter(c.id, true);
+        });
+        labelsLayer.appendChild(labelEl);
+
+        nodeObjects.set(c.id, {
+          data: c,
+          group,
+          sphere,
+          sphereMat,
+          halo,
+          ringMat,
+          selRing,
+          selMat,
+          radius,
+          labelEl
+        });
+      });
+
+      // ==========================================
+      // 8. BUILD 3D CURVED EDGES + SECRET PULSES
+      // ==========================================
+      const edgesGroup = new THREE.Group();
+      scene.add(edgesGroup);
+
+      const edgeObjects = [];
+      const pulseParticles = [];
+
+      EDGES.forEach((e, idx) => {
+        const src = charMap.get(e.source);
+        const tgt = charMap.get(e.target);
+        if (!src || !tgt) return;
+
+        const p0 = new THREE.Vector3(...src.pos);
+        const p2 = new THREE.Vector3(...tgt.pos);
+        const mid = p0.clone().add(p2).multiplyScalar(0.5);
+
+        // Add subtle 3D curvature so overlapping edges separate cleanly
+        const dir = p2.clone().sub(p0);
+        const dist = dir.length();
+        const perp = new THREE.Vector3(-dir.z, 0, dir.x);
+        if (perp.lengthSq() < 0.001) perp.set(1, 0, 0);
+        perp.normalize();
+
+        let curveOffset = 0;
+        if (e.type === 'secret') {
+          curveOffset = Math.min(3.2, dist * 0.22);
+          mid.y += 1.4;
+        } else if (e.type === 'adoptive') {
+          curveOffset = -Math.min(2.8, dist * 0.2);
+          mid.y -= 0.9;
+        } else if (e.type === 'romance') {
+          curveOffset = (idx % 2 === 0 ? 1 : -1) * Math.min(1.8, dist * 0.14);
+          mid.y += 0.65;
+        } else {
+          curveOffset = (idx % 2 === 0 ? 1 : -1) * Math.min(1.1, dist * 0.08);
+        }
+        mid.addScaledVector(perp, curveOffset);
+
+        const curve = new THREE.QuadraticBezierCurve3(p0, mid, p2);
+        const points = curve.getPoints(28);
+        const geometry = new THREE.BufferGeometry().setFromPoints(points);
+
+        const style = REL_STYLES[e.type];
+        let material;
+        if (style.dashed) {
+          material = new THREE.LineDashedMaterial({
+            color: style.hex,
+            dashSize: style.dashSize,
+            gapSize: style.gapSize,
+            transparent: true,
+            opacity: e.type === 'secret' ? 0.92 : 0.65
+          });
+        } else {
+          material = new THREE.LineBasicMaterial({
+            color: style.hex,
+            transparent: true,
+            opacity: e.type === 'blood' ? 0.68 : 0.72
+          });
+        }
+
+        const line = new THREE.Line(geometry, material);
+        if (style.dashed) {
+          line.computeLineDistances();
+        }
+        edgesGroup.add(line);
+
+        // Directional cone for parent -> child edges
+        let arrow = null;
+        if (e.directed) {
+          const arrowGeo = new THREE.ConeGeometry(0.18, 0.55, 8);
+          const arrowMat = new THREE.MeshBasicMaterial({
+            color: style.hex,
+            transparent: true,
+            opacity: 0.85
+          });
+          arrow = new THREE.Mesh(arrowGeo, arrowMat);
+          const tPos = 0.72;
+          const posOnCurve = curve.getPoint(tPos);
+          const tangent = curve.getTangent(tPos).normalize();
+          arrow.position.copy(posOnCurve);
+          arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tangent);
+          edgesGroup.add(arrow);
+        }
+
+        // Animated pulse orb on secret relationships
+        let pulse = null;
+        if (e.type === 'secret') {
+          const pulseGeo = new THREE.SphereGeometry(0.22, 12, 12);
+          const pulseMat = new THREE.MeshBasicMaterial({ color: 0xf5d0fe, transparent: true, opacity: 0.95 });
+          pulse = new THREE.Mesh(pulseGeo, pulseMat);
+          edgesGroup.add(pulse);
+          pulseParticles.push({ mesh: pulse, curve, speed: 0.22 + (idx % 3) * 0.04, offset: (idx * 0.27) % 1 });
+        }
+
+        // Edge relationship label (shown when one of its endpoints is selected)
+        const edgeLabelEl = document.createElement('div');
+        edgeLabelEl.className = 'edge-label hidden';
+        edgeLabelEl.textContent = e.label;
+        edgeLabelEl.style.borderColor = style.color;
+        labelsLayer.appendChild(edgeLabelEl);
+
+        edgeObjects.push({
+          data: e,
+          line,
+          material,
+          arrow,
+          pulse,
+          curve,
+          midPoint: curve.getPoint(0.5),
+          edgeLabelEl
+        });
+      });
+
+      // ==========================================
+      // 9. SMOOTH DAMPED SPHERICAL ORBIT CAMERA
+      // ==========================================
+      const camCtrl = {
+        target: new THREE.Vector3(0, 0.5, 1.5),
+        desiredTarget: new THREE.Vector3(0, 0.5, 1.5),
+        radius: 44,
+        desiredRadius: 44,
+        theta: 0.52,
+        desiredTheta: 0.52,
+        phi: 1.12,
+        desiredPhi: 1.12,
+        minRadius: 12,
+        maxRadius: 92,
+        minPhi: 0.12,
+        maxPhi: Math.PI - 0.12
+      };
+
+      function applyCameraImmediate() {
+        const sinPhi = Math.sin(camCtrl.phi);
+        camera.position.set(
+          camCtrl.target.x + camCtrl.radius * sinPhi * Math.sin(camCtrl.theta),
+          camCtrl.target.y + camCtrl.radius * Math.cos(camCtrl.phi),
+          camCtrl.target.z + camCtrl.radius * sinPhi * Math.cos(camCtrl.theta)
+        );
+        camera.lookAt(camCtrl.target);
+      }
+      applyCameraImmediate();
+
+      // Pointer & Touch controls
+      let isDragging = false;
+      let dragMode = 'orbit'; // 'orbit' | 'pan'
+      let prevX = 0;
+      let prevY = 0;
+      let dragMoved = 0;
+      let activePointers = new Map();
+      let prevPinchDist = 0;
+
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2();
+
+      container.addEventListener('contextmenu', e => e.preventDefault());
+
+      container.addEventListener('pointerdown', (e) => {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (activePointers.size === 1) {
+          isDragging = true;
+          dragMoved = 0;
+          dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+          prevX = e.clientX;
+          prevY = e.clientY;
+          container.classList.add('dragging');
+        } else if (activePointers.size === 2) {
+          const pts = Array.from(activePointers.values());
+          prevPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        }
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!activePointers.has(e.pointerId)) return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (activePointers.size === 2) {
+          const pts = Array.from(activePointers.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (prevPinchDist > 0) {
+            const scale = prevPinchDist / Math.max(dist, 1);
+            camCtrl.desiredRadius = Math.max(camCtrl.minRadius, Math.min(camCtrl.maxRadius, camCtrl.desiredRadius * scale));
+          }
+          prevPinchDist = dist;
+          dragMoved += 5;
+          return;
+        }
+
+        if (!isDragging) return;
+        const dx = e.clientX - prevX;
+        const dy = e.clientY - prevY;
+        prevX = e.clientX;
+        prevY = e.clientY;
+        dragMoved += Math.abs(dx) + Math.abs(dy);
+
+        if (dragMode === 'orbit') {
+          camCtrl.desiredTheta -= dx * 0.0065;
+          camCtrl.desiredPhi = Math.max(camCtrl.minPhi, Math.min(camCtrl.maxPhi, camCtrl.desiredPhi - dy * 0.0065));
+        } else {
+          const panSpeed = camCtrl.radius * 0.0014;
+          const forward = new THREE.Vector3();
+          camera.getWorldDirection(forward);
+          const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
+          const up = new THREE.Vector3().crossVectors(right, forward).normalize();
+          camCtrl.desiredTarget.addScaledVector(right, -dx * panSpeed);
+          camCtrl.desiredTarget.addScaledVector(up, dy * panSpeed);
+        }
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        const wasSingleClick = activePointers.size === 1 && dragMoved < 6;
+        activePointers.delete(e.pointerId);
+        if (activePointers.size === 0) {
+          isDragging = false;
+          container.classList.remove('dragging');
+        }
+        if (wasSingleClick && e.target === renderer.domElement) {
+          handleCanvasClick(e.clientX, e.clientY);
+        }
+      });
+
+      window.addEventListener('pointercancel', (e) => {
+        activePointers.delete(e.pointerId);
+        if (activePointers.size === 0) {
+          isDragging = false;
+          container.classList.remove('dragging');
+        }
+      });
+
+      container.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY > 0 ? 1.09 : 0.92;
+        camCtrl.desiredRadius = Math.max(camCtrl.minRadius, Math.min(camCtrl.maxRadius, camCtrl.desiredRadius * factor));
+      }, { passive: false });
+
+      function handleCanvasClick(clientX, clientY) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+        const hits = raycaster.intersectObjects(clickableMeshes, false);
+        if (hits.length > 0) {
+          const id = hits[0].object.userData.charId;
+          if (id) {
+            selectCharacter(id, true);
+            return;
+          }
+        }
+        // Clicked empty space -> clear character selection
+        if (state.selectedId) {
+          clearSelection();
+        }
+      }
+
+      // ==========================================
+      // 10. CAMERA PRESETS
+      // ==========================================
+      const PRESETS = {
+        overview: { target: [0, 0.5, 1.5], radius: 44, theta: 0.52, phi: 1.12 },
+        front:    { target: [0, 0, 0],     radius: 45, theta: 0.0,  phi: 1.48 },
+        top:      { target: [-1, 0, 2],    radius: 48, theta: 0.0,  phi: 0.14 },
+        side:     { target: [0, 0, 1.5],   radius: 46, theta: 1.57, phi: 1.44 },
+        genji:    { target: [0, 3.2, 0],   radius: 23, theta: 0.45, phi: 1.15 },
+        uji:      { target: [5.5, -5.5, 10], radius: 24, theta: 0.35, phi: 1.12 },
+        secret:   { target: [-2, 1.5, -1.5], radius: 34, theta: 0.4, phi: 1.22 }
+      };
+
+      function setCameraPreset(presetKey) {
+        const p = PRESETS[presetKey];
+        if (!p) return;
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.preset === presetKey);
+        });
+
+        camCtrl.desiredTarget.set(p.target[0], p.target[1], p.target[2]);
+        camCtrl.desiredRadius = p.radius;
+        camCtrl.desiredTheta = p.theta;
+        camCtrl.desiredPhi = p.phi;
+
+        if (presetKey === 'secret') {
+          state.focusSecretMode = true;
+          state.selectedId = null;
+          state.activeHouse = null;
+          state.activeArc = 'all';
+          state.activeChapter = 0;
+          syncChapterUI();
+          syncArcButtons();
+          hideDetailPanel();
+        } else if (presetKey === 'uji') {
+          state.focusSecretMode = false;
+          state.selectedId = null;
+          state.activeHouse = null;
+          state.activeArc = '3';
+          state.activeChapter = 0;
+          syncChapterUI();
+          syncArcButtons();
+          hideDetailPanel();
+        } else if (presetKey === 'genji') {
+          state.focusSecretMode = false;
+          state.activeArc = 'all';
+          state.activeChapter = 0;
+          syncChapterUI();
+          syncArcButtons();
+          selectCharacter('genji', false);
+          return;
+        } else {
+          state.focusSecretMode = false;
+          if (presetKey === 'overview' && state.activeArc === '3') {
+            state.activeArc = 'all';
+            syncArcButtons();
+          }
+        }
+        updateVisibility();
+      }
+
+      // ==========================================
+      // 11. FILTERING, HIGHLIGHTING & DETAIL CARD
+      // ==========================================
+      function getNeighbors(charId) {
+        const neighbors = new Set([charId]);
+        EDGES.forEach(e => {
+          if (!state.visibleRels[e.type]) return;
+          if (e.source === charId) neighbors.add(e.target);
+          if (e.target === charId) neighbors.add(e.source);
+        });
+        return neighbors;
+      }
+
+      const SECRET_NODES = new Set(['kiritsubo_tei', 'fujitsubo', 'genji', 'reizei', 'oborozukiyo', 'suzaku', 'onna_san', 'kashiwagi', 'kaoru']);
+
+      function updateVisibility() {
+        const neighbors = state.selectedId ? getNeighbors(state.selectedId) : null;
+        let visibleNodeCount = 0;
+        let visibleEdgeCount = 0;
+
+        const activeChapterObj = state.activeChapter > 0 ? CHAPTERS[state.activeChapter - 1] : null;
+        const chapterSet = activeChapterObj ? new Set(activeChapterObj.chars) : null;
+        const activeTour = (state.tourOpen && state.tourStep > 0) ? TOUR_STEPS[state.tourStep] : null;
+        const tourSet = (activeTour && activeTour.nodes) ? new Set(activeTour.nodes) : null;
+
+        function isInChapter(charId) {
+          if (!activeChapterObj) return true;
+          if (state.chapterMode === 'cumulative') {
+            return (charFirstChapter.get(charId) || 99) <= state.activeChapter;
+          }
+          return chapterSet.has(charId);
+        }
+
+        function isInCast(charId) {
+          if (!state.beginnerMode) return true;
+          return BEGINNER_IDS.has(charId);
+        }
+
+        // 1. Update Nodes
+        nodeObjects.forEach((obj, id) => {
+          const c = obj.data;
+          const inArc = state.activeArc === 'all' || c.parts.includes(Number(state.activeArc));
+          const inHouse = !state.activeHouse || c.house === state.activeHouse;
+          const inChap = isInChapter(id);
+          const inCast = isInCast(id);
+
+          let highlighted = inArc && inHouse && inChap && inCast;
+          if (tourSet) {
+            highlighted = tourSet.has(id);
+          } else if (state.focusSecretMode) {
+            highlighted = SECRET_NODES.has(id);
+          } else if (neighbors) {
+            highlighted = neighbors.has(id);
+          }
+
+          const isSelected = state.selectedId === id;
+          obj.sphereMat.opacity = highlighted ? 1.0 : 0.11;
+          obj.ringMat.opacity = highlighted ? (c.major ? 0.65 : 0.35) : 0.04;
+          obj.selMat.opacity = isSelected ? 0.95 : 0;
+
+          obj.labelEl.classList.toggle('selected', isSelected);
+          obj.labelEl.classList.toggle('dimmed', !highlighted);
+
+          if (highlighted) visibleNodeCount++;
+        });
+
+        // 2. Update Edges
+        edgeObjects.forEach(eo => {
+          const e = eo.data;
+          const relOn = state.visibleRels[e.type];
+          const src = charMap.get(e.source);
+          const tgt = charMap.get(e.target);
+          const arcMatch = state.activeArc === 'all' ||
+            (src.parts.includes(Number(state.activeArc)) && tgt.parts.includes(Number(state.activeArc)));
+          const chapMatch = !activeChapterObj || (isInChapter(e.source) && isInChapter(e.target));
+          const castMatch = !state.beginnerMode || (isInCast(e.source) && isInCast(e.target));
+
+          let visible = relOn && arcMatch;
+          let emphasized = false;
+          let showEdgeLabel = false;
+
+          if (tourSet) {
+            visible = relOn;
+            emphasized = visible && tourSet.has(e.source) && tourSet.has(e.target);
+            showEdgeLabel = emphasized;
+          } else if (state.focusSecretMode) {
+            visible = (e.type === 'secret' || (e.type === 'adoptive' && (e.target === 'reizei' || e.target === 'kaoru')));
+            emphasized = visible;
+            showEdgeLabel = visible;
+          } else if (state.selectedId) {
+            const touchesSelected = (e.source === state.selectedId || e.target === state.selectedId);
+            emphasized = visible && touchesSelected;
+            showEdgeLabel = emphasized;
+          } else if (activeChapterObj) {
+            const houseMatch = !state.activeHouse || (src.house === state.activeHouse || tgt.house === state.activeHouse);
+            emphasized = visible && chapMatch && houseMatch;
+          } else if (state.activeHouse) {
+            const touchesHouse = (src.house === state.activeHouse || tgt.house === state.activeHouse);
+            emphasized = visible && touchesHouse && castMatch;
+          } else {
+            emphasized = visible && castMatch;
+          }
+
+          eo.line.visible = visible;
+          if (eo.arrow) eo.arrow.visible = visible;
+          if (eo.pulse) eo.pulse.visible = visible && emphasized;
+
+          if (visible) {
+            const hasFilter = Boolean(tourSet || state.selectedId || state.activeHouse || state.focusSecretMode || activeChapterObj || state.beginnerMode);
+            const dimFactor = hasFilter && !emphasized ? 0.06 : 1.0;
+            const baseOpacity = e.type === 'secret' ? 0.95 : (e.type === 'adoptive' ? 0.68 : 0.72);
+            eo.material.opacity = baseOpacity * dimFactor;
+            if (eo.arrow) eo.arrow.material.opacity = 0.85 * dimFactor;
+            if (emphasized) visibleEdgeCount++;
+          }
+
+          eo.edgeLabelEl.classList.toggle('hidden', !showEdgeLabel);
+        });
+
+        // 3. Generation planes
+        planesGroup.visible = state.showPlanes;
+        genLabelElements.forEach(g => {
+          g.el.style.display = state.showPlanes ? 'block' : 'none';
+        });
+
+        // 4. Stats & active filter indicator
+        document.getElementById('visible-stats').textContent = `表示中: 人物 ${visibleNodeCount}名 / 関係 ${visibleEdgeCount}本`;
+
+        const badge = document.getElementById('active-filter-badge');
+        const badgeText = document.getElementById('active-filter-text');
+        if (state.focusSecretMode) {
+          badge.classList.remove('hidden');
+          badgeText.textContent = '注目中: 密通と「表・裏の父」の連鎖';
+        } else if (state.selectedId) {
+          badge.classList.remove('hidden');
+          badgeText.textContent = `選択中: ${charMap.get(state.selectedId).name} の直接関係`;
+        } else if (activeChapterObj) {
+          badge.classList.remove('hidden');
+          const modeLabel = state.chapterMode === 'cumulative' ? '累計' : '主要人物';
+          badgeText.textContent = `第${String(activeChapterObj.num).padStart(2, '0')}帖 ${activeChapterObj.title}（${modeLabel}）`;
+        } else if (state.activeHouse) {
+          badge.classList.remove('hidden');
+          badgeText.textContent = `派閥強調: ${HOUSES[state.activeHouse].name}`;
+        } else {
+          badge.classList.add('hidden');
+        }
+
+        document.getElementById('clear-house-btn').classList.toggle('hidden', !state.activeHouse);
+        document.querySelectorAll('.house-pill').forEach(el => {
+          el.classList.toggle('active', el.dataset.house === state.activeHouse);
+        });
+      }
+
+      function selectCharacter(charId, flyTo) {
+        const c = charMap.get(charId);
+        if (!c) return;
+        state.selectedId = charId;
+        state.focusSecretMode = false;
+        if (state.tourStep > 0) {
+          state.tourStep = 0;
+          syncTourUI();
+        }
+        if (state.tourOpen) {
+          state.tourOpen = false;
+          syncTourUI();
+        }
+        if (triviaOpen) {
+          triviaOpen = false;
+          renderTrivia();
+        }
+
+        if (flyTo) {
+          camCtrl.desiredTarget.set(c.pos[0], c.pos[1], c.pos[2]);
+          camCtrl.desiredRadius = Math.min(camCtrl.desiredRadius, 24);
+        }
+
+        renderDetailPanel(c);
+        updateVisibility();
+      }
+
+      function clearSelection() {
+        state.selectedId = null;
+        state.focusSecretMode = false;
+        hideDetailPanel();
+        updateVisibility();
+      }
+
+      function hideDetailPanel() {
+        document.getElementById('detail-panel').classList.add('hidden');
+      }
+
+      function renderDetailPanel(c) {
+        const panel = document.getElementById('detail-panel');
+        const house = HOUSES[c.house];
+
+        document.getElementById('detail-house-dot').style.backgroundColor = house.color;
+        document.getElementById('detail-name').textContent = c.name;
+        document.getElementById('detail-reading').textContent = `（${c.reading}）`;
+        document.getElementById('detail-role').textContent = CHAR_ROLES[c.id] || '';
+        const cTrivia = CHAR_TRIVIA[c.id];
+        const triviaBox = document.getElementById('detail-trivia-box');
+        if (cTrivia) {
+          document.getElementById('detail-trivia').textContent = cTrivia;
+          triviaBox.classList.remove('hidden');
+        } else {
+          triviaBox.classList.add('hidden');
+        }
+        document.getElementById('detail-house').textContent = house.name;
+        document.getElementById('detail-gen').textContent = `第${c.gen}世代`;
+        document.getElementById('detail-part').textContent = c.parts.map(p => p === 3 ? '宇治十帖' : `第${p}部`).join('・');
+        document.getElementById('detail-bio').textContent = c.bio;
+
+        const relContainer = document.getElementById('detail-relations');
+        relContainer.innerHTML = '';
+
+        const groups = { secret: [], blood: [], romance: [], adoptive: [] };
+        EDGES.forEach(e => {
+          if (e.source === c.id) {
+            groups[e.type].push({ otherId: e.target, label: e.label, dir: 'out' });
+          } else if (e.target === c.id) {
+            groups[e.type].push({ otherId: e.source, label: e.label, dir: 'in' });
+          }
+        });
+
+        ['secret', 'blood', 'romance', 'adoptive'].forEach(type => {
+          const items = groups[type];
+          if (items.length === 0) return;
+
+          const sec = document.createElement('div');
+          const style = REL_STYLES[type];
+          sec.innerHTML = `<div class="text-[10.5px] font-semibold mb-1 flex items-center gap-1.5" style="color:${style.color}">
+            <span class="w-2 h-2 rounded-full inline-block" style="background:${style.color}"></span>
+            <span>${style.label}</span>
+          </div>`;
+
+          const list = document.createElement('div');
+          list.className = 'flex flex-wrap gap-1.5';
+
+          items.forEach(item => {
+            const other = charMap.get(item.otherId);
+            if (!other) return;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'px-2 py-1 rounded-md bg-slate-900/90 hover:bg-slate-800 border border-slate-700 hover:border-slate-400 text-left transition flex items-center gap-1.5';
+            btn.innerHTML = `
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${HOUSES[other.house].color}"></span>
+              <span class="text-xs font-medium text-slate-100">${other.name}</span>
+              <span class="text-[10px] text-slate-400">${item.label}</span>
+            `;
+            btn.addEventListener('click', () => selectCharacter(other.id, true));
+            list.appendChild(btn);
+          });
+
+          sec.appendChild(list);
+          relContainer.appendChild(sec);
+        });
+
+        panel.classList.remove('hidden');
+      }
+
+      // ==========================================
+      // 12. UI CONTROLS WIRING
+      // ==========================================
+      // Populate House Legend
+      const houseLegendEl = document.getElementById('house-legend');
+      Object.values(HOUSES).forEach(h => {
+        const count = CHARACTERS.filter(c => c.house === h.id).length;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.house = h.id;
+        btn.className = 'house-pill w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-900/50 border border-transparent hover:bg-slate-800/70 transition text-left';
+        btn.innerHTML = `
+          <span class="flex items-center gap-2 text-xs text-slate-200">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${h.color}"></span>
+            <span>${h.name}</span>
+          </span>
+          <span class="text-[10.5px] text-slate-400">${count}名</span>
+        `;
+        btn.addEventListener('click', () => {
+          state.focusSecretMode = false;
+          state.activeHouse = (state.activeHouse === h.id) ? null : h.id;
+          updateVisibility();
+        });
+        houseLegendEl.appendChild(btn);
+      });
+
+      document.getElementById('clear-house-btn').addEventListener('click', () => {
+        state.activeHouse = null;
+        updateVisibility();
+      });
+
+      // Camera Presets
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => setCameraPreset(btn.dataset.preset));
+      });
+
+      // Auto-rotate
+      const autoRotateBtn = document.getElementById('autorotate-btn');
+      autoRotateBtn.addEventListener('click', () => {
+        state.autoRotate = !state.autoRotate;
+        autoRotateBtn.classList.toggle('active', state.autoRotate);
+      });
+
+      // Reset view
+      document.getElementById('reset-view-btn').addEventListener('click', () => {
+        state.selectedId = null;
+        state.activeHouse = null;
+        state.activeArc = 'all';
+        state.activeChapter = 0;
+        state.focusSecretMode = false;
+        state.autoRotate = false;
+        autoRotateBtn.classList.remove('active');
+        syncChapterUI();
+        syncArcButtons();
+        hideDetailPanel();
+        setCameraPreset('overview');
+        updateVisibility();
+      });
+
+      // Story Arc buttons
+      function syncArcButtons() {
+        document.querySelectorAll('.arc-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.arc === state.activeArc);
+        });
+      }
+      document.querySelectorAll('.arc-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.focusSecretMode = false;
+          state.activeArc = btn.dataset.arc;
+          state.activeChapter = 0;
+          syncChapterUI();
+          syncArcButtons();
+          updateVisibility();
+        });
+      });
+
+      // Chapter (54帖) selector wiring
+      const chapterSelect = document.getElementById('chapter-select');
+      const chapterSlider = document.getElementById('chapter-slider');
+      const prevChapBtn = document.getElementById('prev-chapter-btn');
+      const nextChapBtn = document.getElementById('next-chapter-btn');
+      const clearChapBtn = document.getElementById('clear-chapter-btn');
+      const chapterInfoBox = document.getElementById('chapter-info-box');
+      const chapterInfoTitle = document.getElementById('chapter-info-title');
+      const chapterInfoPart = document.getElementById('chapter-info-part');
+      const chapterInfoDesc = document.getElementById('chapter-info-desc');
+      const modeFocusBtn = document.getElementById('chapter-mode-focus');
+      const modeCumulBtn = document.getElementById('chapter-mode-cumul');
+
+      const partGroups = {
+        1: document.createElement('optgroup'),
+        2: document.createElement('optgroup'),
+        3: document.createElement('optgroup')
+      };
+      partGroups[1].label = '第一部（第01〜33帖）';
+      partGroups[2].label = '第二部（第34〜41帖）';
+      partGroups[3].label = '第三部・宇治十帖（第42〜54帖）';
+
+      CHAPTERS.forEach(ch => {
+        const opt = document.createElement('option');
+        opt.value = String(ch.num);
+        opt.textContent = `第${String(ch.num).padStart(2, '0')}帖 ${ch.title}（${ch.reading}）`;
+        partGroups[ch.part].appendChild(opt);
+      });
+      chapterSelect.appendChild(partGroups[1]);
+      chapterSelect.appendChild(partGroups[2]);
+      chapterSelect.appendChild(partGroups[3]);
+
+      function syncChapterUI() {
+        const n = state.activeChapter;
+        chapterSelect.value = String(n);
+        chapterSlider.value = String(n);
+        prevChapBtn.disabled = n <= 0;
+        nextChapBtn.disabled = n >= 54;
+        clearChapBtn.classList.toggle('hidden', n === 0);
+
+        if (n > 0) {
+          const ch = CHAPTERS[n - 1];
+          chapterInfoTitle.textContent = `第${String(ch.num).padStart(2, '0')}帖「${ch.title}」`;
+          chapterInfoPart.textContent = ch.part === 3 ? (ch.num >= 45 ? '宇治十帖' : '第三部') : `第${ch.part}部`;
+          chapterInfoDesc.textContent = ch.desc;
+          chapterInfoBox.classList.remove('hidden');
+        } else {
+          chapterInfoBox.classList.add('hidden');
+        }
+
+        const isFocus = state.chapterMode === 'focus';
+        modeFocusBtn.className = isFocus
+          ? 'py-1 rounded text-[10.5px] font-semibold bg-sky-500/25 text-sky-200 border border-sky-400/50 transition'
+          : 'py-1 rounded text-[10.5px] font-medium text-slate-400 hover:text-slate-200 border border-transparent transition';
+        modeCumulBtn.className = !isFocus
+          ? 'py-1 rounded text-[10.5px] font-semibold bg-sky-500/25 text-sky-200 border border-sky-400/50 transition'
+          : 'py-1 rounded text-[10.5px] font-medium text-slate-400 hover:text-slate-200 border border-transparent transition';
+      }
+
+      function setChapter(num) {
+        const clamped = Math.max(0, Math.min(54, Number(num) || 0));
+        state.activeChapter = clamped;
+        state.focusSecretMode = false;
+        if (clamped > 0) {
+          state.beginnerMode = false;
+          state.tourStep = 0;
+          syncCastButtons();
+          syncTourUI();
+          state.activeArc = 'all';
+          state.selectedId = null;
+          hideDetailPanel();
+          syncArcButtons();
+          // Smoothly frame the centroid of the chapter's characters
+          const ch = CHAPTERS[clamped - 1];
+          if (ch && ch.chars.length > 0 && state.chapterMode === 'focus') {
+            let sx = 0, sy = 0, sz = 0, cnt = 0;
+            ch.chars.forEach(cid => {
+              const c = charMap.get(cid);
+              if (c) { sx += c.pos[0]; sy += c.pos[1]; sz += c.pos[2]; cnt++; }
+            });
+            if (cnt > 0) {
+              camCtrl.desiredTarget.set(sx / cnt, sy / cnt, sz / cnt);
+              camCtrl.desiredRadius = Math.max(28, Math.min(44, 24 + cnt * 1.4));
+            }
+          }
+        }
+        syncChapterUI();
+        updateVisibility();
+      }
+
+      chapterSelect.addEventListener('change', () => setChapter(chapterSelect.value));
+      chapterSlider.addEventListener('input', () => setChapter(chapterSlider.value));
+      prevChapBtn.addEventListener('click', () => setChapter(state.activeChapter - 1));
+      nextChapBtn.addEventListener('click', () => setChapter(state.activeChapter + 1));
+      clearChapBtn.addEventListener('click', () => setChapter(0));
+
+      modeFocusBtn.addEventListener('click', () => {
+        state.chapterMode = 'focus';
+        syncChapterUI();
+        updateVisibility();
+      });
+      modeCumulBtn.addEventListener('click', () => {
+        state.chapterMode = 'cumulative';
+        syncChapterUI();
+        updateVisibility();
+      });
+      syncChapterUI();
+
+      // Relationship checkboxes
+      document.querySelectorAll('input[data-rel]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          state.visibleRels[cb.dataset.rel] = cb.checked;
+          updateVisibility();
+        });
+      });
+
+      // Display toggles
+      document.getElementById('toggle-planes').addEventListener('change', (e) => {
+        state.showPlanes = e.target.checked;
+        updateVisibility();
+      });
+      document.getElementById('toggle-labels').addEventListener('change', (e) => {
+        state.showLabels = e.target.checked;
+        labelsLayer.style.display = state.showLabels ? 'block' : 'none';
+      });
+
+      // Sidebar toggle (auto-collapsed on narrow screens)
+      const sidebar = document.getElementById('control-sidebar');
+      let sidebarOpen = window.innerWidth >= 820;
+      function updateSidebarUI() {
+        sidebar.style.transform = sidebarOpen ? 'translateX(0)' : 'translateX(calc(-100% - 20px))';
+      }
+      updateSidebarUI();
+      document.getElementById('toggle-sidebar-btn').addEventListener('click', () => {
+        sidebarOpen = !sidebarOpen;
+        updateSidebarUI();
+      });
+
+      // Detail panel close & Clear focus
+      document.getElementById('close-detail-btn').addEventListener('click', clearSelection);
+      document.getElementById('clear-focus-btn').addEventListener('click', () => {
+        state.selectedId = null;
+        state.activeHouse = null;
+        state.activeChapter = 0;
+        state.focusSecretMode = false;
+        syncChapterUI();
+        hideDetailPanel();
+        updateVisibility();
+      });
+
+      // Search input
+      const searchInput = document.getElementById('char-search');
+      const searchResults = document.getElementById('search-results');
+      const clearSearchBtn = document.getElementById('clear-search-btn');
+
+      searchInput.addEventListener('input', () => {
+        const q = searchInput.value.trim().toLowerCase();
+        clearSearchBtn.classList.toggle('hidden', q.length === 0);
+        if (!q) {
+          searchResults.classList.add('hidden');
+          searchResults.innerHTML = '';
+          return;
+        }
+        const matches = CHARACTERS.filter(c =>
+          c.name.includes(q) || c.reading.includes(q) || HOUSES[c.house].name.includes(q)
+        );
+        if (matches.length === 0) {
+          searchResults.innerHTML = '<div class="px-3 py-2 text-xs text-slate-500">該当する人物が見つかりません</div>';
+        } else {
+          searchResults.innerHTML = '';
+          matches.forEach(m => {
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'w-full px-3 py-1.5 text-left hover:bg-slate-800 flex items-center justify-between text-xs transition';
+            row.innerHTML = `
+              <span class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full" style="background:${HOUSES[m.house].color}"></span>
+                <span class="text-slate-100 font-medium">${m.name}</span>
+              </span>
+              <span class="text-[10px] text-slate-400">第${m.gen}世代</span>
+            `;
+            row.addEventListener('click', () => {
+              selectCharacter(m.id, true);
+              searchInput.value = '';
+              clearSearchBtn.classList.add('hidden');
+              searchResults.classList.add('hidden');
+              if (window.innerWidth < 820) {
+                sidebarOpen = false;
+                updateSidebarUI();
+              }
+            });
+            searchResults.appendChild(row);
+          });
+        }
+        searchResults.classList.remove('hidden');
+      });
+
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        searchResults.classList.add('hidden');
+        searchInput.focus();
+      });
+
+      // ==========================================
+      // 13. RESIZE & ANIMATION LOOP
+      // ==========================================
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      const projVec = new THREE.Vector3();
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.getElapsedTime();
+
+        // Auto-rotate when active and not dragging
+        if (state.autoRotate && !isDragging) {
+          camCtrl.desiredTheta += dt * 0.24;
+        }
+
+        // Smooth camera damping
+        const damp = 1 - Math.exp(-8 * dt);
+        camCtrl.target.lerp(camCtrl.desiredTarget, damp);
+        camCtrl.radius += (camCtrl.desiredRadius - camCtrl.radius) * damp;
+        camCtrl.theta += (camCtrl.desiredTheta - camCtrl.theta) * damp;
+        camCtrl.phi += (camCtrl.desiredPhi - camCtrl.phi) * damp;
+        applyCameraImmediate();
+
+        // Subtle pulse animation along secret edges
+        pulseParticles.forEach(p => {
+          if (!p.mesh.visible) return;
+          const t = (elapsed * p.speed + p.offset) % 1;
+          p.curve.getPoint(t, p.mesh.position);
+        });
+
+        // Gentle ring rotation for selected node
+        if (state.selectedId && nodeObjects.has(state.selectedId)) {
+          const sel = nodeObjects.get(state.selectedId);
+          sel.selRing.rotation.z = elapsed * 1.4;
+        }
+
+        renderer.render(scene, camera);
+
+        // Project 3D positions to crisp HTML labels
+        if (state.showLabels) {
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+
+          nodeObjects.forEach(obj => {
+            projVec.copy(obj.group.position);
+            projVec.y += obj.radius + 0.52;
+            projVec.project(camera);
+
+            if (projVec.z > 1) {
+              obj.labelEl.style.display = 'none';
+              return;
+            }
+            const x = (projVec.x * 0.5 + 0.5) * w;
+            const y = (-projVec.y * 0.5 + 0.5) * h;
+
+            if (x < -80 || x > w + 80 || y < -40 || y > h + 40) {
+              obj.labelEl.style.display = 'none';
+              return;
+            }
+
+            obj.labelEl.style.display = 'flex';
+            const dist = camera.position.distanceTo(obj.group.position);
+            const scale = Math.max(0.76, Math.min(1.06, 36 / Math.max(dist, 16)));
+            obj.labelEl.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%) scale(${scale.toFixed(3)})`;
+            obj.labelEl.style.zIndex = String(Math.max(1, Math.round(400 - dist * 3)));
+          });
+
+          // Project edge labels (only when visible)
+          edgeObjects.forEach(eo => {
+            if (eo.edgeLabelEl.classList.contains('hidden')) return;
+            projVec.copy(eo.midPoint);
+            projVec.project(camera);
+            if (projVec.z > 1) {
+              eo.edgeLabelEl.style.display = 'none';
+              return;
+            }
+            const x = (projVec.x * 0.5 + 0.5) * w;
+            const y = (-projVec.y * 0.5 + 0.5) * h;
+            eo.edgeLabelEl.style.display = 'block';
+            eo.edgeLabelEl.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+          });
+
+          // Project generation labels
+          if (state.showPlanes) {
+            genLabelElements.forEach(g => {
+              projVec.copy(g.pos);
+              projVec.project(camera);
+              if (projVec.z > 1) {
+                g.el.style.display = 'none';
+                return;
+              }
+              const x = (projVec.x * 0.5 + 0.5) * w;
+              const y = (-projVec.y * 0.5 + 0.5) * h;
+              g.el.style.display = 'block';
+              g.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+            });
+          }
+        }
+      }
+
+      // Beginner Cast Level Switch & 6-Step Story Tour Wiring
+      const castBeginnerBtn = document.getElementById('cast-beginner-btn');
+      const castAllBtn = document.getElementById('cast-all-btn');
+      const toggleTourBtn = document.getElementById('toggle-tour-btn');
+      const tourCard = document.getElementById('tour-card');
+      const closeTourBtn = document.getElementById('close-tour-btn');
+      const tourStepBadge = document.getElementById('tour-step-badge');
+      const tourTitle = document.getElementById('tour-title');
+      const tourBody = document.getElementById('tour-body');
+      const tourKeyPoint = document.getElementById('tour-key-point');
+      const tourDots = document.getElementById('tour-dots');
+      const tourPrevBtn = document.getElementById('tour-prev-btn');
+      const tourNextBtn = document.getElementById('tour-next-btn');
+
+      function syncCastButtons() {
+        castBeginnerBtn.className = state.beginnerMode
+          ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-sky-500/25 text-sky-100 border border-sky-400/60 transition whitespace-nowrap'
+          : 'px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 border border-transparent hover:text-white transition whitespace-nowrap';
+        castAllBtn.className = !state.beginnerMode
+          ? 'px-2.5 py-1 rounded-md text-xs font-semibold bg-sky-500/25 text-sky-100 border border-sky-400/60 transition whitespace-nowrap'
+          : 'px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 border border-transparent hover:text-white transition whitespace-nowrap';
+      }
+
+      castBeginnerBtn.addEventListener('click', () => {
+        state.beginnerMode = true;
+        state.activeChapter = 0;
+        state.tourStep = 0;
+        syncChapterUI();
+        syncCastButtons();
+        syncTourUI();
+        updateVisibility();
+      });
+
+      castAllBtn.addEventListener('click', () => {
+        state.beginnerMode = false;
+        state.tourStep = 0;
+        syncCastButtons();
+        syncTourUI();
+        updateVisibility();
+      });
+
+      function syncTourUI() {
+        tourCard.classList.toggle('hidden', !state.tourOpen);
+        const step = TOUR_STEPS[state.tourStep];
+        tourStepBadge.textContent = step.badge;
+        tourTitle.textContent = step.title;
+        tourBody.textContent = step.body;
+        tourKeyPoint.textContent = step.tip;
+
+        tourPrevBtn.disabled = state.tourStep === 0;
+        if (state.tourStep === 0) {
+          tourNextBtn.textContent = 'ガイド開始（1/6）';
+        } else if (state.tourStep < TOUR_STEPS.length - 1) {
+          tourNextBtn.textContent = `次へ（${state.tourStep + 1}/6）`;
+        } else {
+          tourNextBtn.textContent = '全体を見て終了';
+        }
+
+        tourDots.innerHTML = '';
+        TOUR_STEPS.forEach((s, i) => {
+          const dot = document.createElement('button');
+          dot.type = 'button';
+          dot.title = s.title;
+          dot.className = i === state.tourStep
+            ? 'w-4 h-1.5 rounded-full bg-amber-400 transition-all'
+            : 'w-1.5 h-1.5 rounded-full bg-slate-600 hover:bg-slate-400 transition-all';
+          dot.addEventListener('click', () => goToTourStep(i));
+          tourDots.appendChild(dot);
+        });
+      }
+
+      function goToTourStep(idx) {
+        state.tourOpen = true;
+        state.tourStep = Math.max(0, Math.min(TOUR_STEPS.length - 1, idx));
+        state.selectedId = null;
+        state.focusSecretMode = false;
+        state.activeChapter = 0;
+        state.activeArc = 'all';
+        state.activeHouse = null;
+        hideDetailPanel();
+        syncChapterUI();
+        syncArcButtons();
+        const step = TOUR_STEPS[state.tourStep];
+        if (step.camera) {
+          camCtrl.desiredTarget.set(step.camera.target[0], step.camera.target[1], step.camera.target[2]);
+          camCtrl.desiredRadius = step.camera.radius;
+          camCtrl.desiredTheta = step.camera.theta;
+          camCtrl.desiredPhi = step.camera.phi;
+        }
+        syncTourUI();
+        updateVisibility();
+      }
+
+      toggleTourBtn.addEventListener('click', () => {
+        state.tourOpen = !state.tourOpen;
+        if (state.tourOpen) {
+          hideDetailPanel();
+          state.selectedId = null;
+        } else {
+          state.tourStep = 0;
+        }
+        syncTourUI();
+        updateVisibility();
+      });
+
+      closeTourBtn.addEventListener('click', () => {
+        state.tourOpen = false;
+        state.tourStep = 0;
+        syncTourUI();
+        updateVisibility();
+      });
+
+      tourPrevBtn.addEventListener('click', () => {
+        if (state.tourStep > 0) goToTourStep(state.tourStep - 1);
+      });
+
+      tourNextBtn.addEventListener('click', () => {
+        if (state.tourStep < TOUR_STEPS.length - 1) {
+          goToTourStep(state.tourStep + 1);
+        } else {
+          state.tourOpen = false;
+          state.tourStep = 0;
+          state.beginnerMode = false;
+          syncCastButtons();
+          syncTourUI();
+          setCameraPreset('overview');
+          updateVisibility();
+        }
+      });
+
+      syncCastButtons();
+      syncTourUI();
+
+      // Trivia Toast Wiring
+      const triviaToast = document.getElementById('trivia-toast');
+      const triviaText = document.getElementById('trivia-text');
+      const triviaCounter = document.getElementById('trivia-counter');
+      const triviaNextBtn = document.getElementById('trivia-next-btn');
+      const triviaJumpBtn = document.getElementById('trivia-jump-btn');
+      const triviaCloseBtn = document.getElementById('trivia-close-btn');
+      const toggleTriviaBtn = document.getElementById('toggle-trivia-btn');
+
+      let triviaIdx = 0;
+      let triviaOpen = true;
+
+      function renderTrivia() {
+        const item = TRIVIA_LIST[triviaIdx];
+        triviaText.textContent = item.text;
+        triviaCounter.textContent = `${triviaIdx + 1} / ${TRIVIA_LIST.length}`;
+        if (item.charId && charMap.has(item.charId)) {
+          triviaJumpBtn.classList.remove('hidden');
+          triviaJumpBtn.textContent = `${charMap.get(item.charId).name}へ`;
+        } else {
+          triviaJumpBtn.classList.add('hidden');
+        }
+        triviaToast.classList.toggle('hidden', !triviaOpen);
+      }
+
+      triviaNextBtn.addEventListener('click', () => {
+        triviaIdx = (triviaIdx + 1) % TRIVIA_LIST.length;
+        renderTrivia();
+      });
+
+      triviaJumpBtn.addEventListener('click', () => {
+        const item = TRIVIA_LIST[triviaIdx];
+        if (item.charId && charMap.has(item.charId)) {
+          if (state.beginnerMode && !BEGINNER_IDS.has(item.charId)) {
+            state.beginnerMode = false;
+            syncCastButtons();
+          }
+          selectCharacter(item.charId, true);
+        }
+      });
+
+      triviaCloseBtn.addEventListener('click', () => {
+        triviaOpen = false;
+        renderTrivia();
+      });
+
+      toggleTriviaBtn.addEventListener('click', () => {
+        if (!triviaOpen) {
+          triviaOpen = true;
+          hideDetailPanel();
+          state.selectedId = null;
+          updateVisibility();
+        }
+        triviaIdx = (triviaIdx + 1) % TRIVIA_LIST.length;
+        renderTrivia();
+      });
+
+      renderTrivia();
+
+      // Initialize Lucide icons & initial state
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+      updateVisibility();
+      animate();
+    })();
+  </script>
+</body>
+</html>
