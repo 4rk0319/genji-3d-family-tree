@@ -84,16 +84,17 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
       line.setAttribute('x2', String(totalW - 40));
       line.setAttribute('y1', String(y));
       line.setAttribute('y2', String(y));
-      line.setAttribute('stroke', 'rgba(148, 163, 184, 0.14)');
+      line.setAttribute('stroke', '#d6cfc0');
       line.setAttribute('stroke-dasharray', '4,4');
       svg.appendChild(line);
 
       const gText = document.createElementNS(ns, 'text');
       gText.setAttribute('x', '48');
       gText.setAttribute('y', String(y - 32));
-      gText.setAttribute('fill', 'rgba(148, 163, 184, 0.72)');
+      gText.setAttribute('fill', '#57534e');
       gText.setAttribute('font-size', '11');
       gText.setAttribute('font-weight', '600');
+      gText.setAttribute('font-family', "'Noto Serif JP', serif");
       gText.textContent = GEN_SHORT_NAMES[g];
       svg.appendChild(gText);
     });
@@ -137,10 +138,10 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
       pathEl.setAttribute('d', d);
       pathEl.setAttribute('fill', 'none');
       pathEl.setAttribute('stroke', st.color);
-      pathEl.setAttribute('stroke-width', e.type === 'secret' ? '2.2' : '1.8');
+      pathEl.setAttribute('stroke-width', e.type === 'secret' ? '2.2' : '1.7');
       const opacity = state.selectedId
-        ? (touchesSel ? '0.88' : (touchesTwoHop ? '0.45' : '0.12'))
-        : '0.85';
+        ? (touchesSel ? '0.92' : (touchesTwoHop ? '0.45' : '0.14'))
+        : '0.88';
       pathEl.setAttribute('stroke-opacity', opacity);
       if (st.dashed) {
         pathEl.setAttribute('stroke-dasharray', e.type === 'secret' ? '6,4' : '3,4');
@@ -158,16 +159,16 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
         pill.setAttribute('width', String(txtW));
         pill.setAttribute('height', '16');
         pill.setAttribute('rx', '4');
-        pill.setAttribute('fill', 'rgba(9, 13, 26, 0.92)');
+        pill.setAttribute('fill', 'rgba(255, 253, 249, 0.96)');
         pill.setAttribute('stroke', st.color);
-        pill.setAttribute('stroke-width', '0.8');
+        pill.setAttribute('stroke-width', '0.9');
         svg.appendChild(pill);
 
         const txt = document.createElementNS(ns, 'text');
         txt.setAttribute('x', String(labelX));
         txt.setAttribute('y', String(labelY + 3.5));
         txt.setAttribute('text-anchor', 'middle');
-        txt.setAttribute('fill', '#e2e8f0');
+        txt.setAttribute('fill', '#1c1917');
         txt.setAttribute('font-size', '9.5');
         txt.setAttribute('font-weight', '600');
         txt.textContent = e.label;
@@ -188,17 +189,17 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
       const g = document.createElementNS(ns, 'g');
       g.setAttribute('class', 'plane-node');
       g.setAttribute('transform', `translate(${p.x - CARD_W / 2}, ${p.y - CARD_H / 2})`);
-      if (isDeceased) g.setAttribute('opacity', '0.62');
-      else if (isRenounced) g.setAttribute('opacity', '0.82');
+      if (isDeceased) g.setAttribute('opacity', '0.68');
+      else if (isRenounced) g.setAttribute('opacity', '0.85');
 
       const rect = document.createElementNS(ns, 'rect');
       rect.setAttribute('class', 'card-bg');
       rect.setAttribute('width', String(CARD_W));
       rect.setAttribute('height', String(CARD_H));
-      rect.setAttribute('rx', '10');
-      rect.setAttribute('fill', isSel ? '#1e293b' : '#0f172a');
-      rect.setAttribute('stroke', isSel || isCmp ? '#f8fafc' : house.color);
-      rect.setAttribute('stroke-width', isSel || isCmp ? '2.2' : '1.3');
+      rect.setAttribute('rx', '6');
+      rect.setAttribute('fill', isSel ? '#162a45' : '#fffdf9');
+      rect.setAttribute('stroke', isSel || isCmp ? '#162a45' : '#d6cfc0');
+      rect.setAttribute('stroke-width', isSel || isCmp ? '2' : '1.1');
       if (isDeceased) rect.setAttribute('stroke-dasharray', '4,3');
       else if (isRenounced) rect.setAttribute('stroke-dasharray', '2,2');
       g.appendChild(rect);
@@ -206,18 +207,19 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
       const bar = document.createElementNS(ns, 'rect');
       bar.setAttribute('x', '0');
       bar.setAttribute('y', '0');
-      bar.setAttribute('width', '6');
+      bar.setAttribute('width', '5');
       bar.setAttribute('height', String(CARD_H));
-      bar.setAttribute('rx', '3');
+      bar.setAttribute('rx', '2');
       bar.setAttribute('fill', house.color);
       g.appendChild(bar);
 
       const nameTxt = document.createElementNS(ns, 'text');
-      nameTxt.setAttribute('x', '15');
+      nameTxt.setAttribute('x', '14');
       nameTxt.setAttribute('y', '21');
-      nameTxt.setAttribute('fill', '#f8fafc');
+      nameTxt.setAttribute('fill', isSel ? '#faf8f4' : '#1c1917');
       nameTxt.setAttribute('font-size', '13');
       nameTxt.setAttribute('font-weight', '700');
+      nameTxt.setAttribute('font-family', "'Noto Serif JP', serif");
       nameTxt.textContent = c.name;
       g.appendChild(nameTxt);
 
@@ -229,15 +231,15 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
         tagRect.setAttribute('y', '6');
         tagRect.setAttribute('width', String(tagW));
         tagRect.setAttribute('height', '15');
-        tagRect.setAttribute('rx', '4');
-        tagRect.setAttribute('fill', isDeceased ? '#334155' : '#312e81');
+        tagRect.setAttribute('rx', '3');
+        tagRect.setAttribute('fill', isDeceased ? '#e7e5e4' : '#fef3c7');
         g.appendChild(tagRect);
 
         const tagLabel = document.createElementNS(ns, 'text');
         tagLabel.setAttribute('x', String(CARD_W - tagW / 2 - 6));
         tagLabel.setAttribute('y', '17');
         tagLabel.setAttribute('text-anchor', 'middle');
-        tagLabel.setAttribute('fill', isDeceased ? '#cbd5e1' : '#c7d2fe');
+        tagLabel.setAttribute('fill', isDeceased ? '#44403c' : '#78350f');
         tagLabel.setAttribute('font-size', '9');
         tagLabel.setAttribute('font-weight', '700');
         tagLabel.textContent = tagText;
@@ -245,9 +247,9 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
       }
 
       const subTxt = document.createElementNS(ns, 'text');
-      subTxt.setAttribute('x', '15');
+      subTxt.setAttribute('x', '14');
       subTxt.setAttribute('y', '37');
-      subTxt.setAttribute('fill', '#94a3b8');
+      subTxt.setAttribute('fill', isSel ? '#cbd5e1' : '#57534e');
       subTxt.setAttribute('font-size', '9.5');
       subTxt.textContent = house.name;
       g.appendChild(subTxt);
@@ -272,7 +274,7 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
     const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
     bg.setAttribute('width', '100%');
     bg.setAttribute('height', '100%');
-    bg.setAttribute('fill', '#090d1a');
+    bg.setAttribute('fill', '#f3efe6');
     clone.insertBefore(bg, clone.firstChild);
     return new XMLSerializer().serializeToString(clone);
   }
@@ -305,7 +307,7 @@ export function initView2D({ container, svg, fitBtn, onSelectCharacter, onClearS
       canvas.width = lastTotalW * scale;
       canvas.height = CONTENT_H * scale;
       const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#090d1a';
+      ctx.fillStyle = '#f3efe6';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(svgUrl);

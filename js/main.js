@@ -177,21 +177,21 @@ import { initView2D } from './view2d.js';
     if (compareSet) {
       badge.classList.remove('hidden');
       const names = state.compareIds.map(id => charMap.get(id).name).join(' × ');
-      badgeText.textContent = `関係抽出: ${names}（${visibleNodeCount}名）`;
+      badgeText.textContent = `抽出：${names}（${visibleNodeCount}名）`;
     } else if (state.focusSecretMode) {
       badge.classList.remove('hidden');
-      badgeText.textContent = '注目中: 密通と「表・裏の父」の連鎖';
+      badgeText.textContent = '表示中：密通と「表・裏の父」';
     } else if (state.selectedId) {
       badge.classList.remove('hidden');
       const hopNote = state.neighborHops === 2 ? '（2段階）' : '';
-      badgeText.textContent = `選択中: ${charMap.get(state.selectedId).name} の関係${hopNote}`;
+      badgeText.textContent = `選択中：${charMap.get(state.selectedId).name} の関係${hopNote}`;
     } else if (activeChapterObj) {
       badge.classList.remove('hidden');
       const modeLabel = state.chapterMode === 'cumulative' ? '累計' : '主要人物';
       badgeText.textContent = `第${String(activeChapterObj.num).padStart(2, '0')}帖 ${activeChapterObj.title}（${modeLabel}）`;
     } else if (state.activeHouse) {
       badge.classList.remove('hidden');
-      badgeText.textContent = `派閥強調: ${HOUSES[state.activeHouse].name}`;
+      badgeText.textContent = `家系：${HOUSES[state.activeHouse].name}`;
     } else {
       badge.classList.add('hidden');
     }
@@ -304,10 +304,10 @@ import { initView2D } from './view2d.js';
       const chLabel = `第${String(state.activeChapter).padStart(2, '0')}帖時点`;
       if (status === 'deceased') {
         statusPill.textContent = `${chLabel}：逝去`;
-        statusPill.className = 'text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-dashed border-slate-500';
+        statusPill.className = 'inline-block text-[10.5px] font-semibold px-2 py-0.5 rounded bg-stone-200 text-stone-800 border border-dashed border-stone-400';
       } else {
         statusPill.textContent = `${chLabel}：出家`;
-        statusPill.className = 'text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-indigo-950/80 text-indigo-200 border border-indigo-400/50';
+        statusPill.className = 'inline-block text-[10.5px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-700/40';
       }
     } else {
       statusPill.classList.add('hidden');
@@ -334,6 +334,10 @@ import { initView2D } from './view2d.js';
       aliasesEl.classList.add('hidden');
     }
 
+    const partsText = c.parts.map(p => p === 3 ? '宇治十帖' : `第${p}部`).join('・');
+    document.getElementById('detail-meta-line').textContent = `${GEN_SHORT_NAMES[c.gen]} · ${partsText} ｜ ${house.name}`;
+    document.getElementById('detail-bio').textContent = c.bio;
+
     const cTrivia = CHAR_TRIVIA[c.id];
     const triviaBox = document.getElementById('detail-trivia-box');
     if (cTrivia) {
@@ -342,11 +346,6 @@ import { initView2D } from './view2d.js';
     } else {
       triviaBox.classList.add('hidden');
     }
-
-    document.getElementById('detail-house').textContent = house.name;
-    document.getElementById('detail-gen').textContent = GEN_SHORT_NAMES[c.gen];
-    document.getElementById('detail-part').textContent = c.parts.map(p => p === 3 ? '宇治十帖' : `第${p}部`).join('・');
-    document.getElementById('detail-bio').textContent = c.bio;
 
     const relContainer = document.getElementById('detail-relations');
     relContainer.innerHTML = '';
@@ -367,7 +366,7 @@ import { initView2D } from './view2d.js';
       const sec = document.createElement('div');
       const style = REL_STYLES[type];
       const dashAttr = style.dashed ? `stroke-dasharray="${type === 'secret' ? '5,3' : '2,3'}"` : '';
-      sec.innerHTML = `<div class="text-[10.5px] font-semibold mb-1 flex items-center gap-1.5" style="color:${style.color}">
+      sec.innerHTML = `<div class="text-[11px] font-semibold mb-1.5 flex items-center gap-1.5" style="color:${style.color}">
         <svg width="18" height="8" aria-hidden="true"><line x1="0" y1="4" x2="18" y2="4" stroke="${style.color}" stroke-width="2" ${dashAttr} /></svg>
         <span>${style.label}</span>
       </div>`;
@@ -380,11 +379,11 @@ import { initView2D } from './view2d.js';
         if (!other) return;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'px-2 py-1 rounded-md bg-slate-900/90 hover:bg-slate-800 border border-slate-700 hover:border-slate-400 text-left transition flex items-center gap-1.5';
+        btn.className = 'px-2 py-1 rounded bg-[#fffdf9] hover:bg-stone-100 border border-[#d6cfc0] hover:border-[#162a45] text-left transition flex items-center gap-1.5';
         btn.innerHTML = `
           <span class="w-2 h-2 rounded-full shrink-0" style="background:${HOUSES[other.house].color}"></span>
-          <span class="text-xs font-medium text-slate-100">${other.name}</span>
-          <span class="text-[10px] text-slate-400">${item.label}</span>
+          <span class="text-xs font-medium text-stone-900">${other.name}</span>
+          <span class="text-[10px] text-stone-500">${item.label}</span>
         `;
         btn.addEventListener('click', () => selectCharacter(other.id, true));
         list.appendChild(btn);
@@ -404,13 +403,13 @@ import { initView2D } from './view2d.js';
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.dataset.house = h.id;
-    btn.className = 'house-pill w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-900/50 border border-transparent hover:bg-slate-800/70 transition text-left';
+    btn.className = 'house-pill w-full flex items-center justify-between px-2.5 py-1.5 rounded bg-[#faf8f4] border border-[#e5dfd3] hover:border-[#a89f8d] transition text-left';
     btn.innerHTML = `
-      <span class="flex items-center gap-2 text-xs text-slate-200">
-        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${h.color}"></span>
+      <span class="flex items-center gap-2 text-xs text-stone-800">
+        <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:${h.color}"></span>
         <span>${h.name}</span>
       </span>
-      <span class="text-[10.5px] text-slate-400">${count}名</span>
+      <span class="text-[10.5px] text-stone-500">${count}名</span>
     `;
     btn.addEventListener('click', () => {
       clearCompareState();
@@ -462,7 +461,6 @@ import { initView2D } from './view2d.js';
 
   document.getElementById('reset-view-btn').addEventListener('click', resetAllFilters);
 
-  // Share URL button
   const shareUrlBtn = document.getElementById('share-url-btn');
   const shareUrlLabel = document.getElementById('share-url-label');
   let shareTimer = null;
@@ -480,17 +478,15 @@ import { initView2D } from './view2d.js';
     }, 2000);
   });
 
-  // 2D Export SVG / PNG
   document.getElementById('export-svg-btn').addEventListener('click', () => view2d.exportSVG());
   document.getElementById('export-png-btn').addEventListener('click', () => view2d.exportPNG());
 
-  // Neighbor Hops toggle (synced between sidebar and detail panel)
   function syncHopButtons() {
     document.querySelectorAll('[data-hop-val]').forEach(btn => {
       const active = Number(btn.dataset.hopVal) === state.neighborHops;
       btn.className = active
-        ? 'py-1 px-2 rounded text-[10.5px] font-semibold bg-sky-500/25 text-sky-200 border border-sky-400/50 transition'
-        : 'py-1 px-2 rounded text-[10.5px] font-medium text-slate-400 hover:text-slate-200 border border-transparent transition';
+        ? 'py-1 px-2 rounded text-[10.5px] font-semibold bg-[#162a45] text-[#faf8f4] transition'
+        : 'py-1 px-2 rounded text-[10.5px] font-medium text-stone-600 hover:text-stone-900 transition';
     });
   }
   document.querySelectorAll('[data-hop-val]').forEach(btn => {
@@ -500,7 +496,6 @@ import { initView2D } from './view2d.js';
       updateVisibility();
     });
   });
-  syncHopButtons();
 
   function syncArcButtons() {
     document.querySelectorAll('.arc-btn').forEach(b => {
@@ -574,11 +569,11 @@ import { initView2D } from './view2d.js';
 
     const isFocus = state.chapterMode === 'focus';
     modeFocusBtn.className = isFocus
-      ? 'py-1 rounded text-[10.5px] font-semibold bg-sky-500/25 text-sky-200 border border-sky-400/50 transition'
-      : 'py-1 rounded text-[10.5px] font-medium text-slate-400 hover:text-slate-200 border border-transparent transition';
+      ? 'py-1 rounded text-[10.5px] font-semibold bg-[#162a45] text-[#faf8f4] transition'
+      : 'py-1 rounded text-[10.5px] font-medium text-stone-600 hover:text-stone-900 transition';
     modeCumulBtn.className = !isFocus
-      ? 'py-1 rounded text-[10.5px] font-semibold bg-sky-500/25 text-sky-200 border border-sky-400/50 transition'
-      : 'py-1 rounded text-[10.5px] font-medium text-slate-400 hover:text-slate-200 border border-transparent transition';
+      ? 'py-1 rounded text-[10.5px] font-semibold bg-[#162a45] text-[#faf8f4] transition'
+      : 'py-1 rounded text-[10.5px] font-medium text-stone-600 hover:text-stone-900 transition';
   }
 
   function setChapter(num) {
@@ -659,7 +654,8 @@ import { initView2D } from './view2d.js';
     });
     document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
       const active = state.dockOpen && btn.dataset.mobileTab === state.dockTab;
-      btn.classList.toggle('bg-sky-500/20', active);
+      btn.classList.toggle('bg-amber-100', active);
+      btn.classList.toggle('text-stone-900', active);
     });
   }
 
@@ -721,21 +717,21 @@ import { initView2D } from './view2d.js';
         aliasHit;
     });
     if (matches.length === 0) {
-      searchResults.innerHTML = '<div class="px-3 py-2 text-xs text-slate-500">該当する人物が見つかりません</div>';
+      searchResults.innerHTML = '<div class="px-3 py-2 text-xs text-stone-500">該当する人物が見つかりません</div>';
     } else {
       searchResults.innerHTML = '';
       matches.forEach(m => {
         const matchedAlias = (m.aliases || []).find(a => a.toLowerCase().includes(q) && !m.name.includes(q));
         const row = document.createElement('button');
         row.type = 'button';
-        row.className = 'w-full px-3 py-1.5 text-left hover:bg-slate-800 flex items-center justify-between gap-2 text-xs transition';
+        row.className = 'w-full px-3 py-1.5 text-left hover:bg-stone-100 flex items-center justify-between gap-2 text-xs transition';
         row.innerHTML = `
           <span class="flex items-center gap-2 min-w-0">
-            <span class="w-2 h-2 rounded-full shrink-0" style="background:${HOUSES[m.house].color}"></span>
-            <span class="text-slate-100 font-medium truncate">${m.name}</span>
-            ${matchedAlias ? `<span class="text-[10px] text-sky-300 truncate">(${matchedAlias})</span>` : ''}
+            <span class="w-2 h-2 rounded-sm shrink-0" style="background:${HOUSES[m.house].color}"></span>
+            <span class="text-stone-900 font-medium truncate">${m.name}</span>
+            ${matchedAlias ? `<span class="text-[10px] text-[#005A9C] truncate">(${matchedAlias})</span>` : ''}
           </span>
-          <span class="text-[10px] text-slate-400 shrink-0">${GEN_SHORT_NAMES[m.gen]}</span>
+          <span class="text-[10px] text-stone-500 shrink-0">${GEN_SHORT_NAMES[m.gen]}</span>
         `;
         row.addEventListener('click', () => {
           selectCharacter(m.id, true);
@@ -775,11 +771,11 @@ import { initView2D } from './view2d.js';
 
   function syncCastButtons() {
     castBeginnerBtn.className = state.beginnerMode
-      ? 'px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold bg-sky-500/25 text-sky-100 border border-sky-400/60 transition whitespace-nowrap'
-      : 'px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white transition whitespace-nowrap';
+      ? 'px-2 py-1 rounded text-[11px] sm:text-xs font-semibold bg-[#162a45] text-[#faf8f4] transition whitespace-nowrap'
+      : 'px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-stone-600 hover:text-stone-900 transition whitespace-nowrap';
     castAllBtn.className = !state.beginnerMode
-      ? 'px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold bg-sky-500/25 text-sky-100 border border-sky-400/60 transition whitespace-nowrap'
-      : 'px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white transition whitespace-nowrap';
+      ? 'px-2 py-1 rounded text-[11px] sm:text-xs font-semibold bg-[#162a45] text-[#faf8f4] transition whitespace-nowrap'
+      : 'px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-stone-600 hover:text-stone-900 transition whitespace-nowrap';
   }
 
   castBeginnerBtn.addEventListener('click', () => {
@@ -824,8 +820,8 @@ import { initView2D } from './view2d.js';
       dot.type = 'button';
       dot.title = s.title;
       dot.className = i === state.tourStep
-        ? 'w-4 h-1.5 rounded-full bg-amber-400 transition-all'
-        : 'w-1.5 h-1.5 rounded-full bg-slate-600 hover:bg-slate-400 transition-all';
+        ? 'w-4 h-1.5 rounded-full bg-[#b45309] transition-all'
+        : 'w-1.5 h-1.5 rounded-full bg-stone-300 hover:bg-stone-500 transition-all';
       dot.addEventListener('click', () => goToTourStep(i));
       tourDots.appendChild(dot);
     });
@@ -937,7 +933,7 @@ import { initView2D } from './view2d.js';
     if (inList) {
       detailAddCompareBtn.textContent = '比較から外す';
     } else if (state.compareIds.length >= 3) {
-      detailAddCompareBtn.textContent = '比較枠満員(3/3)';
+      detailAddCompareBtn.textContent = '上限(3/3)';
     } else {
       detailAddCompareBtn.textContent = `＋2〜3人図へ(${state.compareIds.length}/3)`;
     }
@@ -952,11 +948,11 @@ import { initView2D } from './view2d.js';
       const c = charMap.get(id);
       if (!c) return;
       const chip = document.createElement('span');
-      chip.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-800 border border-sky-400/50 text-[11px] text-slate-100';
-      chip.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${HOUSES[c.house].color}"></span><span>${c.name}</span>`;
+      chip.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#fffdf9] border border-[#a89f8d] text-[11px] text-stone-900';
+      chip.innerHTML = `<span class="w-2 h-2 rounded-sm" style="background:${HOUSES[c.house].color}"></span><span>${c.name}</span>`;
       const xBtn = document.createElement('button');
       xBtn.type = 'button';
-      xBtn.className = 'text-slate-400 hover:text-white ml-0.5';
+      xBtn.className = 'text-stone-500 hover:text-stone-900 ml-0.5';
       xBtn.textContent = '×';
       xBtn.addEventListener('click', () => removeCompareId(id));
       chip.appendChild(xBtn);
@@ -965,17 +961,17 @@ import { initView2D } from './view2d.js';
 
     if (state.compareIds.length === 1) {
       compareStatus.classList.remove('hidden');
-      compareStatus.textContent = 'あと1〜2人選ぶと、その人達を繋ぐ家系図を表示します。';
+      compareStatus.textContent = 'もう1〜2人選ぶと経路を表示します。';
       comparePathsEl.classList.add('hidden');
     } else if (state.compareIds.length >= 2) {
       const details = computeCompareDetails(state.compareIds, state.visibleRels);
       compareStatus.classList.remove('hidden');
-      compareStatus.textContent = `関係経路を自動抽出中（計 ${details ? details.nodeSet.size : 0}名）`;
+      compareStatus.textContent = `抽出中：${details ? details.nodeSet.size : 0}名`;
       if (details && details.pathSummaries.length > 0) {
         comparePathsEl.classList.remove('hidden');
         details.pathSummaries.forEach(line => {
           const item = document.createElement('div');
-          item.className = 'px-2 py-1 rounded bg-slate-950/85 border border-slate-800 text-[10.5px] text-sky-100 leading-snug';
+          item.className = 'px-2 py-1 rounded bg-[#fffdf9] border border-[#d6cfc0] text-[10.5px] text-stone-800 leading-snug';
           item.textContent = line;
           comparePathsEl.appendChild(item);
         });
@@ -1056,11 +1052,11 @@ import { initView2D } from './view2d.js';
     });
 
     view3dBtn.className = !is2d
-      ? 'px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold bg-amber-500/25 text-amber-100 border border-amber-400/60 transition whitespace-nowrap'
-      : 'px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white transition whitespace-nowrap';
+      ? 'px-2 py-1 rounded text-[11px] sm:text-xs font-semibold bg-[#162a45] text-[#faf8f4] transition whitespace-nowrap'
+      : 'px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-stone-600 hover:text-stone-900 transition whitespace-nowrap';
     view2dBtn.className = is2d
-      ? 'px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold bg-amber-500/25 text-amber-100 border border-amber-400/60 transition whitespace-nowrap'
-      : 'px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white transition whitespace-nowrap';
+      ? 'px-2 py-1 rounded text-[11px] sm:text-xs font-semibold bg-[#162a45] text-[#faf8f4] transition whitespace-nowrap'
+      : 'px-2 py-1 rounded text-[11px] sm:text-xs font-medium text-stone-600 hover:text-stone-900 transition whitespace-nowrap';
 
     if (shouldUpdate) {
       if (is2d) {

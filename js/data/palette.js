@@ -1,47 +1,47 @@
-// CUD-accessible Okabe-Ito palette, relationship line styles, and generation metadata
+// CUD-accessible palette tuned for high contrast on washi paper (#F3EFE6 / #FFFDF9)
 
 export const HOUSES = {
   imperial: {
     id: 'imperial',
     name: '皇室・桐壺系',
-    color: '#0072B2',
-    hex: 0x0072B2,
-    light: '#38BDF8'
+    color: '#005A9C',
+    hex: 0x005A9C,
+    light: '#1D4ED8'
   },
   genji: {
     id: 'genji',
     name: '光源氏・六条院',
-    color: '#E69F00',
-    hex: 0xE69F00,
-    light: '#FBBF24'
+    color: '#B45309',
+    hex: 0xB45309,
+    light: '#D97706'
   },
   sadaijin: {
     id: 'sadaijin',
     name: '左大臣・頭中将家',
-    color: '#009E73',
-    hex: 0x009E73,
-    light: '#34D399'
+    color: '#007A5A',
+    hex: 0x007A5A,
+    light: '#059669'
   },
   udaijin: {
     id: 'udaijin',
     name: '右大臣家',
-    color: '#D55E00',
-    hex: 0xD55E00,
-    light: '#FB923C'
+    color: '#B84200',
+    hex: 0xB84200,
+    light: '#C2410C'
   },
   fujitsubo: {
     id: 'fujitsubo',
     name: '藤壺・式部卿宮家',
-    color: '#CC79A7',
-    hex: 0xCC79A7,
-    light: '#F472B6'
+    color: '#9A3B7A',
+    hex: 0x9A3B7A,
+    light: '#A21CAF'
   },
   uji: {
     id: 'uji',
     name: '宇治八の宮・次世代',
-    color: '#56B4E9',
-    hex: 0x56B4E9,
-    light: '#7DD3FC'
+    color: '#1E7898',
+    hex: 0x1E7898,
+    light: '#0369A1'
   }
 };
 
@@ -55,10 +55,10 @@ export const HOUSE_ORDER = {
 };
 
 export const REL_STYLES = {
-  blood: { label: '血縁（実親子・兄妹）', color: '#38BDF8', hex: 0x38BDF8, dashed: false },
-  romance: { label: '婚姻・恋人・思慕', color: '#F59E0B', hex: 0xF59E0B, dashed: false },
-  secret: { label: '密通・秘密の実子', color: '#E879F9', hex: 0xE879F9, dashed: true, dashSize: 0.7, gapSize: 0.4 },
-  adoptive: { label: '養親子・表向きの父', color: '#94A3B8', hex: 0x94A3B8, dashed: true, dashSize: 0.25, gapSize: 0.35 }
+  blood: { label: '血縁（実親子・兄妹）', color: '#0066A8', hex: 0x0066A8, dashed: false },
+  romance: { label: '婚姻・恋人・思慕', color: '#B45309', hex: 0xB45309, dashed: false },
+  secret: { label: '密通・秘密の実子', color: '#9D174D', hex: 0x9D174D, dashed: true, dashSize: 0.7, gapSize: 0.4 },
+  adoptive: { label: '養親子・表向きの父', color: '#57534E', hex: 0x57534E, dashed: true, dashSize: 0.25, gapSize: 0.35 }
 };
 
 export const GEN_Y = {

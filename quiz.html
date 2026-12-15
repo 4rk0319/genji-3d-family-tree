@@ -8,128 +8,122 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
-<body class="min-h-screen bg-[#090d1a] text-slate-100">
-  <header class="sticky top-0 z-20 border-b border-slate-800/80 bg-[#090d1a]/90 backdrop-blur-md">
-    <div class="max-w-3xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <a href="./index.html" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 hover:border-slate-400 text-xs font-medium text-slate-200 hover:text-white transition flex items-center gap-1.5">
-          <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-sky-400"></i>
+<body class="min-h-screen bg-[#f3efe6] text-[#1c1917]">
+  <header class="sticky top-0 z-20 border-b border-[#d6cfc0] bg-[#faf8f4]/95 backdrop-blur-sm">
+    <div class="max-w-2xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <a href="./index.html" class="px-2.5 py-1.5 rounded bg-[#fffdf9] border border-[#d6cfc0] hover:border-[#162a45] text-xs font-medium text-stone-700 hover:text-stone-950 transition flex items-center gap-1.5">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-[#162a45]"></i>
           <span>家系図へ戻る</span>
         </a>
-        <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
-          <h1 class="text-sm sm:text-base font-bold tracking-wide text-white">源氏物語 相関クイズ</h1>
-        </div>
-      </div>
-      <div class="text-xs text-slate-400 tabular-nums" id="header-score-wrap">
-        全35名・関係線データ連動
+        <h1 class="font-serif-jp text-sm sm:text-base font-bold tracking-wide text-stone-950">源氏物語 人物クイズ</h1>
       </div>
     </div>
   </header>
 
-  <main class="max-w-3xl mx-auto px-4 py-6 sm:py-8 space-y-6">
+  <main class="max-w-2xl mx-auto px-4 py-6 sm:py-8 space-y-6">
     <!-- Setup Screen -->
-    <section id="quiz-setup" class="glass-panel rounded-2xl p-5 sm:p-6 space-y-5">
+    <section id="quiz-setup" class="paper-panel rounded-xl p-5 sm:p-6 space-y-5">
       <div class="space-y-1.5">
-        <h2 class="text-base sm:text-lg font-bold text-white">出題モードを選ぶ</h2>
-        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-          3D家系図の人物・血縁・密通・別名データからランダムに出題します。解答後はそのまま該当人物の家系図位置へジャンプできます。
+        <h2 class="font-serif-jp text-base sm:text-lg font-bold text-stone-950">出題範囲を選ぶ</h2>
+        <p class="text-xs sm:text-sm text-stone-600 leading-relaxed">
+          家系図の収録人物（35名）と関係データから出題します。解答後、該当人物や関係図をそのまま開けます。
         </p>
       </div>
 
       <div class="space-y-2">
-        <div class="text-xs font-semibold tracking-wider text-slate-400">出題範囲</div>
+        <div class="text-xs font-bold text-stone-600">モード</div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="mode-grid">
-          <button type="button" data-mode="beginner" class="quiz-mode-btn text-left p-3.5 rounded-xl bg-sky-500/15 border border-sky-400/60 transition">
-            <div class="text-sm font-bold text-sky-200">入門13名・基礎</div>
-            <div class="text-xs text-slate-300 mt-1">光源氏〜宇治十帖の主要人物を中心に確認</div>
+          <button type="button" data-mode="beginner" class="quiz-mode-btn text-left p-3.5 rounded-lg bg-[#eef2f7] border border-[#162a45] transition">
+            <div class="text-sm font-bold text-[#162a45]">主要13名</div>
+            <div class="text-xs text-stone-600 mt-1">光源氏〜宇治十帖の中心人物</div>
           </button>
-          <button type="button" data-mode="all" class="quiz-mode-btn text-left p-3.5 rounded-xl bg-slate-900/80 border border-slate-700 hover:border-slate-500 transition">
-            <div class="text-sm font-bold text-slate-100">全体35名・総合</div>
-            <div class="text-xs text-slate-400 mt-1">脇役・系譜・各世代の繋がりを幅広く出題</div>
+          <button type="button" data-mode="all" class="quiz-mode-btn text-left p-3.5 rounded-lg bg-[#fffdf9] border border-[#d6cfc0] hover:border-[#a89f8d] transition">
+            <div class="text-sm font-bold text-stone-900">全35名</div>
+            <div class="text-xs text-stone-600 mt-1">各世代・家系の幅広い出題</div>
           </button>
-          <button type="button" data-mode="secret" class="quiz-mode-btn text-left p-3.5 rounded-xl bg-slate-900/80 border border-slate-700 hover:border-slate-500 transition">
-            <div class="text-sm font-bold text-fuchsia-200">密通・裏の親子関係</div>
-            <div class="text-xs text-slate-400 mt-1">表向きの父と実父など物語の核心に特化</div>
+          <button type="button" data-mode="secret" class="quiz-mode-btn text-left p-3.5 rounded-lg bg-[#fffdf9] border border-[#d6cfc0] hover:border-[#a89f8d] transition">
+            <div class="text-sm font-bold text-[#9d174d]">密通・裏の親子関係</div>
+            <div class="text-xs text-stone-600 mt-1">表向きの父と実父の関係に特化</div>
           </button>
-          <button type="button" data-mode="alias" class="quiz-mode-btn text-left p-3.5 rounded-xl bg-slate-900/80 border border-slate-700 hover:border-slate-500 transition">
-            <div class="text-sm font-bold text-amber-200">別名・通称クイズ</div>
-            <div class="text-xs text-slate-400 mt-1">「輝く日の宮」「若紫」「衛門督」など呼称を整理</div>
+          <button type="button" data-mode="alias" class="quiz-mode-btn text-left p-3.5 rounded-lg bg-[#fffdf9] border border-[#d6cfc0] hover:border-[#a89f8d] transition">
+            <div class="text-sm font-bold text-[#b45309]">別名・通称</div>
+            <div class="text-xs text-stone-600 mt-1">「輝く日の宮」「若紫」「衛門督」など</div>
           </button>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800">
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#e5dfd3]">
         <div class="flex items-center gap-2">
-          <span class="text-xs font-semibold text-slate-400">問題数</span>
-          <div class="grid grid-cols-2 gap-1 bg-slate-950/80 p-1 rounded-lg border border-slate-800">
-            <button type="button" data-count="5" class="quiz-count-btn px-3 py-1 rounded text-xs font-semibold bg-sky-500/25 text-sky-200 border border-sky-400/50">5問</button>
-            <button type="button" data-count="10" class="quiz-count-btn px-3 py-1 rounded text-xs font-medium text-slate-400 hover:text-white border border-transparent">10問</button>
+          <span class="text-xs font-bold text-stone-600">問題数</span>
+          <div class="grid grid-cols-2 gap-1 bg-[#ebe5d8]/70 p-1 rounded border border-[#d6cfc0]">
+            <button type="button" data-count="5" class="quiz-count-btn px-3 py-1 rounded text-xs font-semibold bg-[#162a45] text-[#faf8f4]">5問</button>
+            <button type="button" data-count="10" class="quiz-count-btn px-3 py-1 rounded text-xs font-medium text-stone-600 hover:text-stone-950">10問</button>
           </div>
         </div>
-        <button id="start-quiz-btn" type="button" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold transition flex items-center gap-2">
-          <span>クイズを開始</span>
+        <button id="start-quiz-btn" type="button" class="px-5 py-2.5 rounded-lg bg-[#162a45] hover:bg-[#1e3a5f] text-[#faf8f4] text-sm font-bold transition flex items-center gap-2">
+          <span>開始する</span>
           <i data-lucide="play" class="w-4 h-4"></i>
         </button>
       </div>
     </section>
 
     <!-- Active Question Screen -->
-    <section id="quiz-play" class="hidden glass-panel rounded-2xl p-5 sm:p-6 space-y-5">
+    <section id="quiz-play" class="hidden paper-panel rounded-xl p-5 sm:p-6 space-y-5">
       <div class="space-y-2">
         <div class="flex items-center justify-between gap-2 text-xs">
           <div class="flex items-center gap-2">
-            <span id="q-category" class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-sky-300 font-semibold"></span>
-            <span id="q-progress-text" class="text-slate-300 font-semibold tabular-nums"></span>
+            <span id="q-category" class="px-2 py-0.5 rounded bg-[#ebe5d8] text-stone-800 font-semibold"></span>
+            <span id="q-progress-text" class="text-stone-700 font-semibold tabular-nums"></span>
           </div>
-          <span id="q-score-text" class="text-emerald-300 font-semibold tabular-nums"></span>
+          <span id="q-score-text" class="text-[#162a45] font-semibold tabular-nums"></span>
         </div>
-        <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
-          <div id="q-progress-bar" class="h-full bg-sky-400 transition-all duration-300" style="width: 0%"></div>
+        <div class="w-full h-1.5 rounded-full bg-[#e5dfd3] overflow-hidden">
+          <div id="q-progress-bar" class="h-full bg-[#162a45] transition-all duration-300" style="width: 0%"></div>
         </div>
       </div>
 
-      <h2 id="q-prompt" class="text-base sm:text-lg font-bold text-white leading-relaxed"></h2>
+      <h2 id="q-prompt" class="font-serif-jp text-base sm:text-lg font-bold text-stone-950 leading-relaxed"></h2>
 
-      <div id="q-choices" class="grid grid-cols-1 gap-2.5"></div>
+      <div id="q-choices" class="grid grid-cols-1 gap-2"></div>
 
       <!-- Immediate Feedback & Jump to Tree -->
-      <div id="q-feedback" class="hidden rounded-xl p-4 space-y-3 border">
+      <div id="q-feedback" class="hidden rounded-lg p-4 space-y-3 border">
         <div class="flex items-center justify-between gap-2">
           <div id="q-feedback-badge" class="flex items-center gap-2 text-sm font-bold"></div>
-          <span class="text-[11px] text-slate-400">Enterキーで次へ</span>
+          <span class="text-[11px] text-stone-500">Enterキーで次へ</span>
         </div>
-        <p id="q-explanation" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
+        <p id="q-explanation" class="text-xs sm:text-sm text-stone-800 leading-relaxed"></p>
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <a id="q-jump-link" href="./index.html" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-600 text-xs font-medium text-sky-300 transition flex items-center gap-1.5">
+          <a id="q-jump-link" href="./index.html" class="px-3 py-1.5 rounded bg-[#fffdf9] hover:bg-stone-100 border border-[#d6cfc0] text-xs font-medium text-[#005a9c] transition flex items-center gap-1.5">
             <i data-lucide="network" class="w-3.5 h-3.5"></i>
             <span>この関係を図で確認</span>
           </a>
-          <button id="q-next-btn" type="button" class="ml-auto px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold transition"></button>
+          <button id="q-next-btn" type="button" class="ml-auto px-4 py-2 rounded bg-[#162a45] hover:bg-[#1e3a5f] text-[#faf8f4] text-xs sm:text-sm font-bold transition"></button>
         </div>
       </div>
     </section>
 
     <!-- Result Summary Screen -->
-    <section id="quiz-result" class="hidden glass-panel rounded-2xl p-5 sm:p-6 space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
+    <section id="quiz-result" class="hidden paper-panel rounded-xl p-5 sm:p-6 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#e5dfd3]">
         <div>
-          <div class="text-xs font-semibold text-sky-300">結果サマリー</div>
-          <h2 id="result-headline" class="text-xl sm:text-2xl font-bold text-white mt-1 tabular-nums"></h2>
+          <div class="text-xs font-semibold text-stone-500">結果</div>
+          <h2 id="result-headline" class="font-serif-jp text-xl sm:text-2xl font-bold text-stone-950 mt-1 tabular-nums"></h2>
         </div>
-        <div id="result-rate" class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-base font-bold text-amber-300 tabular-nums"></div>
+        <div id="result-rate" class="px-3.5 py-2 rounded-lg bg-[#faf8f4] border border-[#d6cfc0] text-base font-bold text-[#162a45] tabular-nums"></div>
       </div>
 
       <div id="result-review-wrap" class="space-y-2.5">
-        <div class="text-xs font-semibold tracking-wider text-slate-400" id="result-review-title">振り返り</div>
+        <div class="text-xs font-bold text-stone-600" id="result-review-title">振り返り</div>
         <div id="result-review-list" class="space-y-2"></div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
-        <button id="retry-same-btn" type="button" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold transition">同じモードでもう一度</button>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#e5dfd3]">
+        <button id="retry-same-btn" type="button" class="px-4 py-2 rounded-lg bg-[#162a45] hover:bg-[#1e3a5f] text-[#faf8f4] text-xs sm:text-sm font-bold transition">同じモードでもう一度</button>
         <div class="flex items-center gap-2">
-          <button id="back-setup-btn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium transition">モード選択へ</button>
-          <a href="./index.html" class="px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-xs sm:text-sm font-semibold transition">家系図を開く</a>
+          <button id="back-setup-btn" type="button" class="px-3.5 py-2 rounded-lg bg-[#ebe5d8] hover:bg-[#dfd8ca] text-stone-800 text-xs sm:text-sm font-medium transition">モード選択へ</button>
+          <a href="./index.html" class="px-3.5 py-2 rounded-lg bg-[#fffdf9] hover:bg-stone-100 border border-[#d6cfc0] text-[#162a45] text-xs sm:text-sm font-semibold transition">家系図を開く</a>
         </div>
       </div>
     </section>

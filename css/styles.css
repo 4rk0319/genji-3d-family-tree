@@ -1,4 +1,18 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Serif+JP:wght@600;700&display=swap');
+
+:root {
+  --bg-washi: #f3efe6;
+  --surface-paper: rgba(255, 253, 249, 0.94);
+  --surface-solid: #fffdf9;
+  --surface-muted: #ebe5d8;
+  --border-hairline: #d6cfc0;
+  --border-strong: #a89f8d;
+  --ink-primary: #1c1917;
+  --ink-secondary: #57534e;
+  --ink-muted: #78716c;
+  --accent-indigo: #162a45;
+  --accent-amber: #b45309;
+}
 
 * {
   box-sizing: border-box;
@@ -10,15 +24,20 @@ html, body {
   padding: 0;
   width: 100%;
   min-height: 100%;
-  background-color: #090d1a;
-  color: #f1f5f9;
-  font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg-washi);
+  color: var(--ink-primary);
+  font-family: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
 body.viewport-app {
   height: 100%;
   overflow: hidden;
   user-select: none;
+}
+
+.font-serif-jp {
+  font-family: 'Noto Serif JP', 'Yu Mincho', 'Hiragino Mincho ProN', serif;
 }
 
 #canvas-container {
@@ -50,37 +69,37 @@ body.viewport-app {
   cursor: pointer;
   transform: translate(-50%, -100%);
   padding: 2px 8px;
-  border-radius: 9999px;
+  border-radius: 6px;
   font-size: 11.5px;
   font-weight: 600;
   letter-spacing: 0.02em;
   white-space: nowrap;
-  background: rgba(11, 16, 32, 0.84);
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  color: #f8fafc;
-  backdrop-filter: blur(6px);
+  background: var(--surface-paper);
+  border: 1px solid var(--border-hairline);
+  color: var(--ink-primary);
   transition: border-color 0.15s ease, background-color 0.15s ease;
   display: flex;
   align-items: center;
   gap: 5px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 1px 4px rgba(28, 25, 23, 0.12);
 }
 
 .node-label:hover {
-  border-color: #f8fafc;
-  background: rgba(20, 29, 56, 0.96);
+  border-color: var(--accent-indigo);
+  background: #ffffff;
   z-index: 500 !important;
 }
 
 .node-label.selected {
-  background: rgba(30, 41, 59, 0.98);
-  border-color: #f8fafc;
-  box-shadow: 0 0 0 2px rgba(248, 250, 252, 0.35), 0 4px 14px rgba(0, 0, 0, 0.65);
+  background: var(--accent-indigo);
+  border-color: var(--accent-indigo);
+  color: #faf8f4;
+  box-shadow: 0 0 0 2px rgba(22, 42, 69, 0.25), 0 3px 10px rgba(28, 25, 23, 0.22);
   z-index: 600 !important;
 }
 
 .node-label.dimmed {
-  opacity: 0.14 !important;
+  opacity: 0.16 !important;
   pointer-events: none;
 }
 
@@ -95,10 +114,10 @@ body.viewport-app {
   font-size: 10px;
   font-weight: 600;
   white-space: nowrap;
-  background: rgba(9, 13, 26, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #e2e8f0;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  background: rgba(255, 253, 249, 0.96);
+  border: 1px solid var(--border-hairline);
+  color: var(--ink-primary);
+  box-shadow: 0 1px 3px rgba(28, 25, 23, 0.1);
 }
 
 .gen-label {
@@ -107,19 +126,21 @@ body.viewport-app {
   left: 0;
   pointer-events: none;
   transform: translate(-50%, -50%);
-  font-size: 10.5px;
+  font-family: 'Noto Serif JP', 'Yu Mincho', serif;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  color: rgba(148, 163, 184, 0.72);
+  letter-spacing: 0.08em;
+  color: #57534e;
   white-space: nowrap;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  background: rgba(243, 239, 230, 0.85);
+  padding: 1px 6px;
+  border-radius: 4px;
 }
 
-.glass-panel {
-  background: rgba(12, 18, 34, 0.86);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+.paper-panel {
+  background: var(--surface-paper);
+  border: 1px solid var(--border-hairline);
+  box-shadow: 0 2px 10px rgba(28, 25, 23, 0.07);
 }
 
 .custom-scroll::-webkit-scrollbar {
@@ -130,28 +151,30 @@ body.viewport-app {
   background: transparent;
 }
 .custom-scroll::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.3);
+  background: rgba(120, 113, 108, 0.35);
   border-radius: 9999px;
 }
 .custom-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.5);
+  background: rgba(120, 113, 108, 0.55);
 }
 
 .preset-btn.active {
-  background: rgba(56, 189, 248, 0.22);
-  border-color: rgba(56, 189, 248, 0.75);
-  color: #e0f2fe;
+  background: var(--accent-indigo);
+  border-color: var(--accent-indigo);
+  color: #faf8f4;
+  font-weight: 600;
 }
 
 .arc-btn.active {
-  background: #e2e8f0;
-  color: #0f172a;
-  font-weight: 700;
+  background: var(--accent-indigo);
+  color: #faf8f4;
+  font-weight: 600;
 }
 
 .house-pill.active {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.55);
+  background: #fef3c7;
+  border-color: #b45309;
+  color: #78350f;
 }
 
 #plane-2d-container {
@@ -159,7 +182,7 @@ body.viewport-app {
   inset: 0;
   width: 100%;
   height: 100%;
-  background: radial-gradient(circle at 35% 35%, #10182e 0%, #090d1a 75%);
+  background-color: var(--bg-washi);
   z-index: 15;
   overflow: hidden;
   cursor: grab;
@@ -172,29 +195,29 @@ body.viewport-app {
   cursor: pointer;
 }
 .plane-node:hover rect.card-bg {
-  stroke: #f8fafc;
+  stroke: var(--accent-indigo);
   stroke-width: 2;
 }
 
 .dock-tab-btn.active {
-  background: rgba(56, 189, 248, 0.22);
-  color: #e0f2fe;
-  border-color: rgba(56, 189, 248, 0.55);
+  background: var(--accent-indigo);
+  color: #faf8f4;
+  border-color: var(--accent-indigo);
 }
 
 /* Unified Right Dock (Desktop) / Bottom Sheet (Mobile) */
 #right-dock {
   position: fixed;
   z-index: 25;
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
 }
 
 @media (min-width: 768px) {
   #right-dock {
-    top: 64px;
+    top: 62px;
     right: 12px;
     bottom: 44px;
-    width: 340px;
+    width: 336px;
   }
   #right-dock.dock-closed {
     transform: translateX(calc(100% + 20px));

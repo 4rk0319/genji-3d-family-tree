@@ -7,8 +7,8 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
   const THREE = window.THREE;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x090d1a);
-  scene.fog = new THREE.FogExp2(0x090d1a, 0.0095);
+  scene.background = new THREE.Color(0xf3efe6);
+  scene.fog = new THREE.FogExp2(0xf3efe6, 0.0055);
 
   const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 300);
 
@@ -17,30 +17,18 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
   renderer.setSize(window.innerWidth, window.innerHeight);
   container.appendChild(renderer.domElement);
 
-  // Lighting
-  scene.add(new THREE.AmbientLight(0xdbeafe, 0.65));
+  // Studio-matte lighting for washi-paper background
+  scene.add(new THREE.AmbientLight(0xfffdf9, 0.85));
 
-  const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.85);
+  const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.72);
   dirLight1.position.set(24, 38, 28);
   scene.add(dirLight1);
 
-  const dirLight2 = new THREE.DirectionalLight(0x93c5fd, 0.4);
+  const dirLight2 = new THREE.DirectionalLight(0xe7e0d2, 0.35);
   dirLight2.position.set(-28, -15, -22);
   scene.add(dirLight2);
 
-  // Subtle starfield / dust background
-  const starGeo = new THREE.BufferGeometry();
-  const starCount = 320;
-  const starPos = new Float32Array(starCount * 3);
-  for (let i = 0; i < starCount; i++) {
-    starPos[i * 3] = (Math.random() - 0.5) * 140;
-    starPos[i * 3 + 1] = (Math.random() - 0.5) * 100;
-    starPos[i * 3 + 2] = (Math.random() - 0.5) * 140;
-  }
-  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0x64748b, size: 0.25, transparent: true, opacity: 0.45 })));
-
-  // Generation Guide Planes
+  // Generation Guide Planes (architectural paper-plate rings)
   const planesGroup = new THREE.Group();
   scene.add(planesGroup);
 
@@ -48,8 +36,8 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
   [1, 2, 3, 4].forEach(gen => {
     const y = GEN_Y[gen];
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(17.5, 17.7, 64),
-      new THREE.MeshBasicMaterial({ color: 0x334155, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
+      new THREE.RingGeometry(17.5, 17.64, 64),
+      new THREE.MeshBasicMaterial({ color: 0xa89f8d, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = y;
@@ -57,13 +45,13 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
 
     const disc = new THREE.Mesh(
       new THREE.CircleGeometry(17.5, 64),
-      new THREE.MeshBasicMaterial({ color: 0x1e293b, side: THREE.DoubleSide, transparent: true, opacity: 0.09, depthWrite: false })
+      new THREE.MeshBasicMaterial({ color: 0xe6dfd0, side: THREE.DoubleSide, transparent: true, opacity: 0.18, depthWrite: false })
     );
     disc.rotation.x = -Math.PI / 2;
     disc.position.y = y;
     planesGroup.add(disc);
 
-    const lineMat = new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.22 });
+    const lineMat = new THREE.LineBasicMaterial({ color: 0xb8af9e, transparent: true, opacity: 0.35 });
     const g1 = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-17.5, y, 0), new THREE.Vector3(17.5, y, 0)]);
     const g2 = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, y, -17.5), new THREE.Vector3(0, y, 17.5)]);
     planesGroup.add(new THREE.Line(g1, lineMat));
@@ -76,7 +64,7 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
     genLabelElements.push({ el, pos: new THREE.Vector3(18.6, y, 0) });
   });
 
-  // Build 3D Nodes & Labels
+  // Build 3D Nodes (matte ceramic spheres) & Labels
   const nodesGroup = new THREE.Group();
   scene.add(nodesGroup);
 
@@ -85,7 +73,7 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
 
   CHARACTERS.forEach(c => {
     const house = HOUSES[c.house];
-    const radius = c.major ? 0.92 : 0.66;
+    const radius = c.major ? 0.9 : 0.65;
 
     const group = new THREE.Group();
     group.position.set(c.pos[0], c.pos[1], c.pos[2]);
@@ -94,8 +82,8 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
     const sphereMat = new THREE.MeshPhongMaterial({
       color: house.hex,
       emissive: house.hex,
-      emissiveIntensity: c.major ? 0.32 : 0.2,
-      shininess: 65,
+      emissiveIntensity: 0.08,
+      shininess: 18,
       transparent: true,
       opacity: 1
     });
@@ -104,13 +92,8 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
     group.add(sphere);
     clickableMeshes.push(sphere);
 
-    const ringMat = new THREE.MeshBasicMaterial({ color: house.hex, transparent: true, opacity: c.major ? 0.65 : 0.32 });
-    const halo = new THREE.Mesh(new THREE.TorusGeometry(radius * 1.38, 0.045, 12, 40), ringMat);
-    halo.rotation.x = Math.PI / 2;
-    group.add(halo);
-
-    const selMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 });
-    const selRing = new THREE.Mesh(new THREE.TorusGeometry(radius * 1.75, 0.08, 12, 48), selMat);
+    const selMat = new THREE.MeshBasicMaterial({ color: 0x162a45, transparent: true, opacity: 0 });
+    const selRing = new THREE.Mesh(new THREE.TorusGeometry(radius * 1.48, 0.075, 12, 48), selMat);
     selRing.rotation.x = Math.PI / 2;
     group.add(selRing);
 
@@ -134,8 +117,6 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
       group,
       sphere,
       sphereMat,
-      halo,
-      ringMat,
       selRing,
       selMat,
       radius,
@@ -145,12 +126,11 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
     });
   });
 
-  // Build 3D Curved Edges + Secret Pulses
+  // Build 3D Curved Edges (clean ink lines without glowing pulses)
   const edgesGroup = new THREE.Group();
   scene.add(edgesGroup);
 
   const edgeObjects = [];
-  const pulseParticles = [];
 
   EDGES.forEach((e, idx) => {
     const src = charMap.get(e.source);
@@ -192,12 +172,12 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
           dashSize: style.dashSize,
           gapSize: style.gapSize,
           transparent: true,
-          opacity: e.type === 'secret' ? 0.92 : 0.65
+          opacity: e.type === 'secret' ? 0.9 : 0.72
         })
       : new THREE.LineBasicMaterial({
           color: style.hex,
           transparent: true,
-          opacity: e.type === 'blood' ? 0.68 : 0.72
+          opacity: e.type === 'blood' ? 0.72 : 0.78
         });
 
     const line = new THREE.Line(geometry, material);
@@ -206,22 +186,12 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
 
     let arrow = null;
     if (e.directed) {
-      const arrowMat = new THREE.MeshBasicMaterial({ color: style.hex, transparent: true, opacity: 0.85 });
+      const arrowMat = new THREE.MeshBasicMaterial({ color: style.hex, transparent: true, opacity: 0.9 });
       arrow = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.55, 8), arrowMat);
       const tPos = 0.72;
       arrow.position.copy(curve.getPoint(tPos));
       arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), curve.getTangent(tPos).normalize());
       edgesGroup.add(arrow);
-    }
-
-    let pulse = null;
-    if (e.type === 'secret') {
-      pulse = new THREE.Mesh(
-        new THREE.SphereGeometry(0.22, 12, 12),
-        new THREE.MeshBasicMaterial({ color: 0xf5d0fe, transparent: true, opacity: 0.95 })
-      );
-      edgesGroup.add(pulse);
-      pulseParticles.push({ mesh: pulse, curve, speed: 0.22 + (idx % 3) * 0.04, offset: (idx * 0.27) % 1 });
     }
 
     const edgeLabelEl = document.createElement('div');
@@ -235,7 +205,6 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
       line,
       material,
       arrow,
-      pulse,
       curve,
       midPoint: curve.getPoint(0.5),
       edgeLabelEl
@@ -464,29 +433,28 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
       }
 
       const lifeStatus = getCharacterLifeStatus(c, state.activeChapter);
-      const lifeOpacityFactor = lifeStatus === 'deceased' ? 0.42 : (lifeStatus === 'renounced' ? 0.72 : 1.0);
-      const hopOpacityFactor = isTwoHopOnly ? 0.58 : 1.0;
+      const lifeOpacityFactor = lifeStatus === 'deceased' ? 0.45 : (lifeStatus === 'renounced' ? 0.72 : 1.0);
+      const hopOpacityFactor = isTwoHopOnly ? 0.60 : 1.0;
 
       const isSelected = state.selectedId === id;
       obj.group.visible = baseVisible;
       obj.labelVisible = highlighted;
-      obj.sphereMat.opacity = highlighted ? (lifeOpacityFactor * hopOpacityFactor) : 0.10;
-      obj.ringMat.opacity = highlighted ? ((c.major ? 0.65 : 0.35) * lifeOpacityFactor * hopOpacityFactor) : 0.03;
-      obj.selMat.opacity = isSelected ? 0.95 : 0;
+      obj.sphereMat.opacity = highlighted ? (lifeOpacityFactor * hopOpacityFactor) : 0.14;
+      obj.selMat.opacity = isSelected ? 0.92 : 0;
 
       obj.labelEl.classList.toggle('selected', isSelected);
       obj.labelEl.classList.remove('dimmed');
-      obj.labelEl.style.opacity = isTwoHopOnly ? '0.78' : (lifeStatus === 'deceased' ? '0.72' : '1');
+      obj.labelEl.style.opacity = isTwoHopOnly ? '0.82' : (lifeStatus === 'deceased' ? '0.74' : '1');
       obj.labelEl.style.borderStyle = lifeStatus === 'deceased' ? 'dashed' : (lifeStatus === 'renounced' ? 'dotted' : 'solid');
 
       if (lifeStatus === 'deceased') {
         obj.statusTagEl.classList.remove('hidden');
         obj.statusTagEl.textContent = '故';
-        obj.statusTagEl.className = 'node-status-tag text-[9.5px] px-1 rounded bg-slate-700/85 text-slate-300 leading-tight';
+        obj.statusTagEl.className = 'node-status-tag text-[9.5px] px-1 rounded bg-stone-200 text-stone-700 leading-tight';
       } else if (lifeStatus === 'renounced') {
         obj.statusTagEl.classList.remove('hidden');
         obj.statusTagEl.textContent = '出家';
-        obj.statusTagEl.className = 'node-status-tag text-[9.5px] px-1 rounded bg-indigo-950/90 text-indigo-200 border border-indigo-400/50 leading-tight';
+        obj.statusTagEl.className = 'node-status-tag text-[9.5px] px-1 rounded bg-amber-100 text-amber-900 border border-amber-700/30 leading-tight';
       } else {
         obj.statusTagEl.classList.add('hidden');
       }
@@ -546,20 +514,18 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
 
       eo.line.visible = visible;
       if (eo.arrow) eo.arrow.visible = visible;
-      if (eo.pulse) eo.pulse.visible = visible && emphasized;
 
       const hardFilter = Boolean(compareSet || tourSet || state.focusSecretMode || activeChapterObj || state.beginnerMode || state.activeHouse);
       if (hardFilter && !emphasized && !twoHopEmphasized && !state.selectedId) {
         eo.line.visible = false;
         if (eo.arrow) eo.arrow.visible = false;
-        if (eo.pulse) eo.pulse.visible = false;
       } else if (visible) {
         const dimFactor = state.selectedId
-          ? (emphasized ? 1.0 : (twoHopEmphasized ? 0.46 : 0.06))
+          ? (emphasized ? 1.0 : (twoHopEmphasized ? 0.45 : 0.08))
           : 1.0;
-        const baseOpacity = e.type === 'secret' ? 0.95 : (e.type === 'adoptive' ? 0.68 : 0.72);
+        const baseOpacity = e.type === 'secret' ? 0.92 : (e.type === 'adoptive' ? 0.72 : 0.80);
         eo.material.opacity = baseOpacity * dimFactor;
-        if (eo.arrow) eo.arrow.material.opacity = 0.85 * dimFactor;
+        if (eo.arrow) eo.arrow.material.opacity = 0.90 * dimFactor;
         if (emphasized || twoHopEmphasized) visibleEdgeCount++;
       }
 
@@ -581,7 +547,6 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
-    const elapsed = clock.getElapsedTime();
 
     if (state.autoRotate && !isDragging) {
       camCtrl.desiredTheta += dt * 0.24;
@@ -593,16 +558,6 @@ export function initScene3D({ container, labelsLayer, onSelectCharacter, onClear
     camCtrl.theta += (camCtrl.desiredTheta - camCtrl.theta) * damp;
     camCtrl.phi += (camCtrl.desiredPhi - camCtrl.phi) * damp;
     applyCameraImmediate();
-
-    pulseParticles.forEach(p => {
-      if (!p.mesh.visible) return;
-      const t = (elapsed * p.speed + p.offset) % 1;
-      p.curve.getPoint(t, p.mesh.position);
-    });
-
-    if (state.selectedId && nodeObjects.has(state.selectedId)) {
-      nodeObjects.get(state.selectedId).selRing.rotation.z = elapsed * 1.4;
-    }
 
     renderer.render(scene, camera);
 
