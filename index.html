@@ -160,6 +160,28 @@
       border-color: rgba(255, 255, 255, 0.55);
     }
 
+    #plane-2d-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 35% 35%, #10182e 0%, #090d1a 75%);
+      z-index: 15;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+    }
+    #plane-2d-container.dragging {
+      cursor: grabbing;
+    }
+    .plane-node {
+      cursor: pointer;
+    }
+    .plane-node:hover rect.card-bg {
+      stroke: #f8fafc;
+      stroke-width: 2;
+    }
+
     .dock-tab-btn.active {
       background: rgba(56, 189, 248, 0.22);
       color: #e0f2fe;
@@ -208,6 +230,15 @@
   <!-- Projected 2D Labels Layer -->
   <div id="labels-layer"></div>
 
+  <!-- 2D Planar Family Tree View (Cross-section / Flat Genealogy) -->
+  <div id="plane-2d-container" class="hidden" aria-label="平面家系図ビュー">
+    <svg id="plane-2d-svg" class="w-full h-full block"></svg>
+    <button id="plane-fit-btn" type="button" class="fixed bottom-16 md:bottom-4 left-3 z-20 glass-panel px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-200 hover:text-white border border-slate-700 hover:border-slate-400 transition flex items-center gap-1.5">
+      <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-sky-400"></i>
+      <span>全体フィット</span>
+    </button>
+  </div>
+
   <!-- Top Bar: Title + Camera Presets (Left-aligned title, unobstructed 3D center-left) -->
   <header class="fixed top-2.5 left-2.5 right-2.5 z-30 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 pointer-events-none">
     <div class="flex items-center gap-1.5 pointer-events-auto min-w-0">
@@ -219,6 +250,11 @@
       <div class="glass-panel p-0.5 rounded-lg flex items-center gap-0.5 shrink-0" role="group" aria-label="表示人数">
         <button id="cast-beginner-btn" type="button" class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold bg-sky-500/25 text-sky-100 border border-sky-400/60 transition whitespace-nowrap">入門13名</button>
         <button id="cast-all-btn" type="button" class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white transition whitespace-nowrap">全体35名</button>
+      </div>
+      <!-- 3D / 2D Planar Tree Switch -->
+      <div class="glass-panel p-0.5 rounded-lg flex items-center gap-0.5 shrink-0" role="group" aria-label="表示形式">
+        <button id="view-3d-btn" type="button" class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold bg-amber-500/25 text-amber-100 border border-amber-400/60 transition whitespace-nowrap">3D立体</button>
+        <button id="view-2d-btn" type="button" class="px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white transition whitespace-nowrap">2D平面図</button>
       </div>
     </div>
 
@@ -265,6 +301,21 @@
 
     <!-- Tab 1: Filter & 54 Chapters (former left sidebar) -->
     <div id="control-sidebar" class="p-3.5 space-y-4 overflow-y-auto custom-scroll flex-1">
+      <!-- 2-3 People Relationship Path Extractor -->
+      <div class="p-2.5 rounded-xl bg-slate-900/75 border border-sky-500/30 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-semibold tracking-wider text-sky-300">2〜3人を選んで家系図化</span>
+          <button id="clear-compare-btn" type="button" class="hidden text-[10.5px] text-slate-400 hover:text-white">クリア</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <select id="compare-add-select" class="flex-1 min-w-0 bg-slate-950/90 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-sky-400 cursor-pointer">
+            <option value="">＋ 人物を追加（最大3人）</option>
+          </select>
+        </div>
+        <div id="compare-chips" class="flex flex-wrap gap-1.5"></div>
+        <div id="compare-status" class="hidden text-[10.5px] text-slate-300 leading-snug"></div>
+      </div>
+
       <!-- Character Search -->
       <div>
         <label for="char-search" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">人物検索</label>
@@ -445,9 +496,12 @@
               <span id="detail-part" class="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-300"></span>
             </div>
           </div>
-          <button id="close-detail-btn" type="button" class="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition" title="選択解除">
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="detail-add-compare-btn" type="button" class="px-2 py-1 rounded-md text-[10.5px] font-semibold bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 border border-sky-400/40 transition whitespace-nowrap">＋2〜3人図へ</button>
+            <button id="close-detail-btn" type="button" class="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition" title="選択解除">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
         </div>
         <p id="detail-bio" class="text-xs leading-relaxed text-slate-200"></p>
         <div id="detail-trivia-box" class="hidden p-2.5 rounded-lg bg-fuchsia-950/30 border border-dashed border-fuchsia-400/40">
@@ -929,6 +983,8 @@
         tourOpen: true,
         dockOpen: window.innerWidth >= 768,
         dockTab: 'tour', // 'filter' | 'tour' | 'trivia' | 'detail'
+        viewMode: '3d', // '3d' | '2d'
+        compareIds: [],
         activeHouse: null,
         visibleRels: { blood: true, romance: true, secret: true, adoptive: true },
         showPlanes: true,
@@ -1437,6 +1493,53 @@
 
       const SECRET_NODES = new Set(['kiritsubo_tei', 'fujitsubo', 'genji', 'reizei', 'oborozukiyo', 'suzaku', 'onna_san', 'kashiwagi', 'kaoru']);
 
+      // Compute minimal connecting subgraph (BFS shortest paths between all pairs in compareIds)
+      function computeCompareSubgraph(ids) {
+        if (!ids || ids.length < 2) return null;
+        const nodeSet = new Set(ids);
+
+        // Build adjacency list using currently enabled rels first, fallback to all edges if disconnected
+        function buildAdj(useRelFilter) {
+          const adj = new Map();
+          CHARACTERS.forEach(c => adj.set(c.id, []));
+          EDGES.forEach(e => {
+            if (useRelFilter && !state.visibleRels[e.type]) return;
+            adj.get(e.source).push(e.target);
+            adj.get(e.target).push(e.source);
+          });
+          return adj;
+        }
+
+        function bfsPath(adj, start, goal) {
+          const queue = [[start]];
+          const visited = new Set([start]);
+          while (queue.length > 0) {
+            const path = queue.shift();
+            const curr = path[path.length - 1];
+            if (curr === goal) return path;
+            for (const nxt of (adj.get(curr) || [])) {
+              if (!visited.has(nxt)) {
+                visited.add(nxt);
+                queue.push([...path, nxt]);
+              }
+            }
+          }
+          return null;
+        }
+
+        const adjFiltered = buildAdj(true);
+        const adjAll = buildAdj(false);
+
+        for (let i = 0; i < ids.length; i++) {
+          for (let j = i + 1; j < ids.length; j++) {
+            let p = bfsPath(adjFiltered, ids[i], ids[j]);
+            if (!p) p = bfsPath(adjAll, ids[i], ids[j]);
+            if (p) p.forEach(n => nodeSet.add(n));
+          }
+        }
+        return nodeSet;
+      }
+
       function updateVisibility() {
         const neighbors = state.selectedId ? getNeighbors(state.selectedId) : null;
         let visibleNodeCount = 0;
@@ -1446,6 +1549,7 @@
         const chapterSet = activeChapterObj ? new Set(activeChapterObj.chars) : null;
         const activeTour = (state.tourOpen && state.tourStep > 0) ? TOUR_STEPS[state.tourStep] : null;
         const tourSet = (activeTour && activeTour.nodes) ? new Set(activeTour.nodes) : null;
+        const compareSet = state.compareIds.length >= 2 ? computeCompareSubgraph(state.compareIds) : null;
 
         function isInChapter(charId) {
           if (!activeChapterObj) return true;
@@ -1471,7 +1575,10 @@
           let baseVisible = inArc && inHouse && inChap && inCast;
           let highlighted = baseVisible;
 
-          if (tourSet) {
+          if (compareSet) {
+            highlighted = compareSet.has(id);
+            baseVisible = highlighted;
+          } else if (tourSet) {
             highlighted = tourSet.has(id);
             baseVisible = highlighted;
           } else if (state.focusSecretMode) {
@@ -1513,7 +1620,11 @@
           let emphasized = false;
           let showEdgeLabel = false;
 
-          if (tourSet) {
+          if (compareSet) {
+            visible = relOn;
+            emphasized = visible && compareSet.has(e.source) && compareSet.has(e.target);
+            showEdgeLabel = emphasized;
+          } else if (tourSet) {
             visible = relOn;
             emphasized = visible && tourSet.has(e.source) && tourSet.has(e.target);
             showEdgeLabel = emphasized;
@@ -1539,7 +1650,7 @@
           if (eo.arrow) eo.arrow.visible = visible;
           if (eo.pulse) eo.pulse.visible = visible && emphasized;
 
-          const hardFilter = Boolean(tourSet || state.focusSecretMode || activeChapterObj || state.beginnerMode || state.activeHouse);
+          const hardFilter = Boolean(compareSet || tourSet || state.focusSecretMode || activeChapterObj || state.beginnerMode || state.activeHouse);
           if (hardFilter && !emphasized && !state.selectedId) {
             eo.line.visible = false;
             if (eo.arrow) eo.arrow.visible = false;
@@ -1565,7 +1676,11 @@
 
         const badge = document.getElementById('active-filter-badge');
         const badgeText = document.getElementById('active-filter-text');
-        if (state.focusSecretMode) {
+        if (compareSet) {
+          badge.classList.remove('hidden');
+          const names = state.compareIds.map(id => charMap.get(id).name).join(' × ');
+          badgeText.textContent = `関係抽出: ${names}（${visibleNodeCount}名）`;
+        } else if (state.focusSecretMode) {
           badge.classList.remove('hidden');
           badgeText.textContent = '注目中: 密通と「表・裏の父」の連鎖';
         } else if (state.selectedId) {
@@ -1586,6 +1701,10 @@
         document.querySelectorAll('.house-pill').forEach(el => {
           el.classList.toggle('active', el.dataset.house === state.activeHouse);
         });
+
+        if (state.viewMode === '2d' && typeof render2DTree === 'function') {
+          render2DTree();
+        }
       }
 
       function selectCharacter(charId, flyTo) {
@@ -1629,6 +1748,7 @@
         document.getElementById('detail-name').textContent = c.name;
         document.getElementById('detail-reading').textContent = `（${c.reading}）`;
         document.getElementById('detail-role').textContent = CHAR_ROLES[c.id] || '';
+        syncDetailCompareBtn();
         const cTrivia = CHAR_TRIVIA[c.id];
         const triviaBox = document.getElementById('detail-trivia-box');
         if (cTrivia) {
@@ -2296,6 +2416,455 @@
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
         window.lucide.createIcons();
       }
+      // ==========================================
+      // 14. 2-3 PEOPLE PATH EXTRACTOR & 2D PLANAR TREE
+      // ==========================================
+      const compareSelect = document.getElementById('compare-add-select');
+      const compareChips = document.getElementById('compare-chips');
+      const compareStatus = document.getElementById('compare-status');
+      const clearCompareBtn = document.getElementById('clear-compare-btn');
+      const detailAddCompareBtn = document.getElementById('detail-add-compare-btn');
+
+      // Populate compare dropdown sorted by generation then name
+      CHARACTERS.slice().sort((a, b) => a.gen - b.gen || a.pos[0] - b.pos[0]).forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = `第${c.gen}世代：${c.name}`;
+        compareSelect.appendChild(opt);
+      });
+
+      function syncDetailCompareBtn() {
+        if (!state.selectedId) return;
+        const inList = state.compareIds.includes(state.selectedId);
+        if (inList) {
+          detailAddCompareBtn.textContent = '比較から外す';
+        } else if (state.compareIds.length >= 3) {
+          detailAddCompareBtn.textContent = '比較枠満員(3/3)';
+        } else {
+          detailAddCompareBtn.textContent = `＋2〜3人図へ(${state.compareIds.length}/3)`;
+        }
+      }
+
+      function renderCompareUI() {
+        compareChips.innerHTML = '';
+        clearCompareBtn.classList.toggle('hidden', state.compareIds.length === 0);
+
+        state.compareIds.forEach(id => {
+          const c = charMap.get(id);
+          if (!c) return;
+          const chip = document.createElement('span');
+          chip.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-800 border border-sky-400/50 text-[11px] text-slate-100';
+          chip.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${HOUSES[c.house].color}"></span><span>${c.name}</span>`;
+          const xBtn = document.createElement('button');
+          xBtn.type = 'button';
+          xBtn.className = 'text-slate-400 hover:text-white ml-0.5';
+          xBtn.textContent = '×';
+          xBtn.addEventListener('click', () => removeCompareId(id));
+          chip.appendChild(xBtn);
+          compareChips.appendChild(chip);
+        });
+
+        if (state.compareIds.length === 1) {
+          compareStatus.classList.remove('hidden');
+          compareStatus.textContent = 'あと1〜2人選ぶと、その人達を繋ぐ家系図を表示します。';
+        } else if (state.compareIds.length >= 2) {
+          const sub = computeCompareSubgraph(state.compareIds);
+          compareStatus.classList.remove('hidden');
+          compareStatus.textContent = `関係経路を自動抽出中（計 ${sub ? sub.size : 0}名）`;
+        } else {
+          compareStatus.classList.add('hidden');
+        }
+        syncDetailCompareBtn();
+      }
+
+      function addCompareId(id) {
+        if (!id || !charMap.has(id)) return;
+        if (state.compareIds.includes(id)) return;
+        if (state.compareIds.length >= 3) {
+          state.compareIds.shift();
+        }
+        state.compareIds.push(id);
+        state.tourStep = 0;
+        state.focusSecretMode = false;
+        syncTourUI();
+        renderCompareUI();
+        updateVisibility();
+        if (state.compareIds.length >= 2 && state.viewMode === '3d') {
+          const sub = computeCompareSubgraph(state.compareIds);
+          if (sub && sub.size > 0) {
+            let sx = 0, sy = 0, sz = 0;
+            sub.forEach(nid => {
+              const nc = charMap.get(nid);
+              sx += nc.pos[0]; sy += nc.pos[1]; sz += nc.pos[2];
+            });
+            camCtrl.desiredTarget.set(sx / sub.size, sy / sub.size, sz / sub.size);
+            camCtrl.desiredRadius = Math.max(22, Math.min(38, 18 + sub.size * 1.5));
+          }
+        }
+      }
+
+      function removeCompareId(id) {
+        state.compareIds = state.compareIds.filter(x => x !== id);
+        renderCompareUI();
+        updateVisibility();
+      }
+
+      compareSelect.addEventListener('change', () => {
+        if (compareSelect.value) {
+          addCompareId(compareSelect.value);
+          compareSelect.value = '';
+        }
+      });
+
+      clearCompareBtn.addEventListener('click', () => {
+        state.compareIds = [];
+        renderCompareUI();
+        updateVisibility();
+      });
+
+      detailAddCompareBtn.addEventListener('click', () => {
+        if (!state.selectedId) return;
+        if (state.compareIds.includes(state.selectedId)) {
+          removeCompareId(state.selectedId);
+        } else {
+          addCompareId(state.selectedId);
+        }
+      });
+
+      // Clear compareIds on reset & clear-focus
+      document.getElementById('clear-focus-btn').addEventListener('click', () => {
+        state.compareIds = [];
+        renderCompareUI();
+        updateVisibility();
+      });
+      document.getElementById('reset-view-btn').addEventListener('click', () => {
+        state.compareIds = [];
+        renderCompareUI();
+        updateVisibility();
+      });
+
+      // ==========================================
+      // 15. 2D PLANAR FAMILY TREE VIEW (SVG)
+      // ==========================================
+      const view3dBtn = document.getElementById('view-3d-btn');
+      const view2dBtn = document.getElementById('view-2d-btn');
+      const plane2dContainer = document.getElementById('plane-2d-container');
+      const plane2dSvg = document.getElementById('plane-2d-svg');
+      const planeFitBtn = document.getElementById('plane-fit-btn');
+
+      const planePanZoom = { x: 0, y: 0, w: 1200, h: 720, dragging: false, startX: 0, startY: 0, moved: 0 };
+
+      function applyPlaneViewBox() {
+        plane2dSvg.setAttribute('viewBox', `${planePanZoom.x.toFixed(1)} ${planePanZoom.y.toFixed(1)} ${planePanZoom.w.toFixed(1)} ${planePanZoom.h.toFixed(1)}`);
+      }
+
+      function setViewMode(mode) {
+        state.viewMode = mode;
+        const is2d = mode === '2d';
+        plane2dContainer.classList.toggle('hidden', !is2d);
+        labelsLayer.style.display = (!is2d && state.showLabels) ? 'block' : 'none';
+
+        view3dBtn.className = !is2d
+          ? 'px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold bg-amber-500/25 text-amber-100 border border-amber-400/60 transition whitespace-nowrap'
+          : 'px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white transition whitespace-nowrap';
+        view2dBtn.className = is2d
+          ? 'px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold bg-amber-500/25 text-amber-100 border border-amber-400/60 transition whitespace-nowrap'
+          : 'px-2 py-1 rounded-md text-[11px] sm:text-xs font-medium text-slate-300 border border-transparent hover:text-white transition whitespace-nowrap';
+
+        if (is2d) {
+          render2DTree();
+        }
+      }
+
+      view3dBtn.addEventListener('click', () => setViewMode('3d'));
+      view2dBtn.addEventListener('click', () => setViewMode('2d'));
+
+      const HOUSE_ORDER = { sadaijin: 0, fujitsubo: 1, genji: 2, imperial: 3, udaijin: 4, uji: 5 };
+
+      function render2DTree() {
+        // Collect currently active characters based on nodeObjects visibility
+        const activeChars = [];
+        nodeObjects.forEach((obj, id) => {
+          if (obj.labelVisible && obj.group.visible) {
+            activeChars.push(obj.data);
+          }
+        });
+        const activeSet = new Set(activeChars.map(c => c.id));
+
+        // Group by generation (1..4) and sort horizontally by house + 3D x
+        const byGen = { 1: [], 2: [], 3: [], 4: [] };
+        activeChars.forEach(c => byGen[c.gen].push(c));
+        Object.values(byGen).forEach(arr => {
+          arr.sort((a, b) => (HOUSE_ORDER[a.house] - HOUSE_ORDER[b.house]) || (a.pos[0] - b.pos[0]));
+        });
+
+        const CARD_W = 136;
+        const CARD_H = 48;
+        const GAP_X = 166;
+        const GEN_ROW_Y = { 1: 90, 2: 245, 3: 400, 4: 555 };
+
+        // Compute horizontal layout centered per generation
+        const pos2d = new Map();
+        const activeGens = [1, 2, 3, 4].filter(g => byGen[g].length > 0);
+        const maxCount = Math.max(1, ...activeGens.map(g => byGen[g].length));
+        const totalW = Math.max(760, maxCount * GAP_X + 200);
+        const centerX = totalW / 2;
+
+        activeGens.forEach(g => {
+          const arr = byGen[g];
+          const rowW = (arr.length - 1) * GAP_X;
+          arr.forEach((c, idx) => {
+            const x = centerX - rowW / 2 + idx * GAP_X;
+            const y = GEN_ROW_Y[g];
+            pos2d.set(c.id, { x, y });
+          });
+        });
+
+        // Build SVG markup
+        const ns = 'http://www.w3.org/2000/svg';
+        plane2dSvg.innerHTML = '';
+
+        // Defs for arrowheads
+        const defs = document.createElementNS(ns, 'defs');
+        Object.entries(REL_STYLES).forEach(([k, st]) => {
+          const marker = document.createElementNS(ns, 'marker');
+          marker.setAttribute('id', `arrow-2d-${k}`);
+          marker.setAttribute('viewBox', '0 0 10 10');
+          marker.setAttribute('refX', '8');
+          marker.setAttribute('refY', '5');
+          marker.setAttribute('markerWidth', '6');
+          marker.setAttribute('markerHeight', '6');
+          marker.setAttribute('orient', 'auto-start-reverse');
+          const p = document.createElementNS(ns, 'path');
+          p.setAttribute('d', 'M 0 1.5 L 9 5 L 0 8.5 z');
+          p.setAttribute('fill', st.color);
+          marker.appendChild(p);
+          defs.appendChild(marker);
+        });
+        plane2dSvg.appendChild(defs);
+
+        // Generation guide bands
+        activeGens.forEach(g => {
+          const y = GEN_ROW_Y[g];
+          const line = document.createElementNS(ns, 'line');
+          line.setAttribute('x1', '40');
+          line.setAttribute('x2', String(totalW - 40));
+          line.setAttribute('y1', String(y));
+          line.setAttribute('y2', String(y));
+          line.setAttribute('stroke', 'rgba(148, 163, 184, 0.14)');
+          line.setAttribute('stroke-dasharray', '4,4');
+          plane2dSvg.appendChild(line);
+
+          const gText = document.createElementNS(ns, 'text');
+          gText.setAttribute('x', '48');
+          gText.setAttribute('y', String(y - 32));
+          gText.setAttribute('fill', 'rgba(148, 163, 184, 0.65)');
+          gText.setAttribute('font-size', '11');
+          gText.setAttribute('font-weight', '600');
+          gText.textContent = `第${g}世代`;
+          plane2dSvg.appendChild(gText);
+        });
+
+        // Draw edges
+        const activeEdges = EDGES.filter(e =>
+          state.visibleRels[e.type] && activeSet.has(e.source) && activeSet.has(e.target)
+        );
+        const showEdgeLabels = activeChars.length <= 16 || Boolean(state.selectedId);
+
+        activeEdges.forEach((e, idx) => {
+          const p1 = pos2d.get(e.source);
+          const p2 = pos2d.get(e.target);
+          if (!p1 || !p2) return;
+
+          const st = REL_STYLES[e.type];
+          const isSameGen = Math.abs(p1.y - p2.y) < 10;
+          let d = '';
+          let labelX = (p1.x + p2.x) / 2;
+          let labelY = (p1.y + p2.y) / 2;
+
+          if (isSameGen) {
+            // Same generation: arc above or below cards
+            const dir = (idx % 2 === 0 ? -1 : 1);
+            const arcH = 42 + (idx % 3) * 14;
+            const sy = p1.y + (dir < 0 ? -CARD_H / 2 : CARD_H / 2);
+            const ty = p2.y + (dir < 0 ? -CARD_H / 2 : CARD_H / 2);
+            const cy = sy + dir * arcH;
+            d = `M ${p1.x} ${sy} Q ${(p1.x + p2.x) / 2} ${cy}, ${p2.x} ${ty}`;
+            labelY = (sy + cy) / 2;
+          } else {
+            // Different generations: clean orthogonal-style smooth bezier from bottom of upper to top of lower
+            const upper = p1.y < p2.y ? p1 : p2;
+            const lower = p1.y < p2.y ? p2 : p1;
+            const sy = p1.y < p2.y ? p1.y + CARD_H / 2 : p1.y - CARD_H / 2;
+            const ty = p1.y < p2.y ? p2.y - CARD_H / 2 - 4 : p2.y + CARD_H / 2 + 4;
+            const midY = (sy + ty) / 2 + ((idx % 3) - 1) * 10;
+            d = `M ${p1.x} ${sy} C ${p1.x} ${midY}, ${p2.x} ${midY}, ${p2.x} ${ty}`;
+            labelY = midY;
+          }
+
+          const pathEl = document.createElementNS(ns, 'path');
+          pathEl.setAttribute('d', d);
+          pathEl.setAttribute('fill', 'none');
+          pathEl.setAttribute('stroke', st.color);
+          pathEl.setAttribute('stroke-width', e.type === 'secret' ? '2.2' : '1.8');
+          const touchesSel = state.selectedId && (e.source === state.selectedId || e.target === state.selectedId);
+          pathEl.setAttribute('stroke-opacity', state.selectedId && !touchesSel ? '0.18' : '0.85');
+          if (st.dashed) {
+            pathEl.setAttribute('stroke-dasharray', e.type === 'secret' ? '6,4' : '3,4');
+          }
+          if (e.directed) {
+            pathEl.setAttribute('marker-end', `url(#arrow-2d-${e.type})`);
+          }
+          plane2dSvg.appendChild(pathEl);
+
+          if (showEdgeLabels && (!state.selectedId || touchesSel)) {
+            const pill = document.createElementNS(ns, 'rect');
+            const txtW = e.label.length * 10 + 10;
+            pill.setAttribute('x', String(labelX - txtW / 2));
+            pill.setAttribute('y', String(labelY - 8));
+            pill.setAttribute('width', String(txtW));
+            pill.setAttribute('height', '16');
+            pill.setAttribute('rx', '4');
+            pill.setAttribute('fill', 'rgba(9, 13, 26, 0.92)');
+            pill.setAttribute('stroke', st.color);
+            pill.setAttribute('stroke-width', '0.8');
+            plane2dSvg.appendChild(pill);
+
+            const txt = document.createElementNS(ns, 'text');
+            txt.setAttribute('x', String(labelX));
+            txt.setAttribute('y', String(labelY + 3.5));
+            txt.setAttribute('text-anchor', 'middle');
+            txt.setAttribute('fill', '#e2e8f0');
+            txt.setAttribute('font-size', '9.5');
+            txt.setAttribute('font-weight', '600');
+            txt.textContent = e.label;
+            plane2dSvg.appendChild(txt);
+          }
+        });
+
+        // Draw character cards
+        activeChars.forEach(c => {
+          const p = pos2d.get(c.id);
+          if (!p) return;
+          const house = HOUSES[c.house];
+          const isSel = state.selectedId === c.id;
+          const isCmp = state.compareIds.includes(c.id);
+
+          const g = document.createElementNS(ns, 'g');
+          g.setAttribute('class', 'plane-node');
+          g.setAttribute('transform', `translate(${p.x - CARD_W / 2}, ${p.y - CARD_H / 2})`);
+
+          const rect = document.createElementNS(ns, 'rect');
+          rect.setAttribute('class', 'card-bg');
+          rect.setAttribute('width', String(CARD_W));
+          rect.setAttribute('height', String(CARD_H));
+          rect.setAttribute('rx', '10');
+          rect.setAttribute('fill', isSel ? '#1e293b' : '#0f172a');
+          rect.setAttribute('stroke', isSel || isCmp ? '#f8fafc' : house.color);
+          rect.setAttribute('stroke-width', isSel || isCmp ? '2.2' : '1.3');
+          g.appendChild(rect);
+
+          const bar = document.createElementNS(ns, 'rect');
+          bar.setAttribute('x', '0');
+          bar.setAttribute('y', '0');
+          bar.setAttribute('width', '6');
+          bar.setAttribute('height', String(CARD_H));
+          bar.setAttribute('rx', '3');
+          bar.setAttribute('fill', house.color);
+          g.appendChild(bar);
+
+          const nameTxt = document.createElementNS(ns, 'text');
+          nameTxt.setAttribute('x', '15');
+          nameTxt.setAttribute('y', '21');
+          nameTxt.setAttribute('fill', '#f8fafc');
+          nameTxt.setAttribute('font-size', '13');
+          nameTxt.setAttribute('font-weight', '700');
+          nameTxt.textContent = c.name;
+          g.appendChild(nameTxt);
+
+          const subTxt = document.createElementNS(ns, 'text');
+          subTxt.setAttribute('x', '15');
+          subTxt.setAttribute('y', '37');
+          subTxt.setAttribute('fill', '#94a3b8');
+          subTxt.setAttribute('font-size', '9.5');
+          subTxt.textContent = house.name;
+          g.appendChild(subTxt);
+
+          g.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            selectCharacter(c.id, false);
+          });
+          plane2dSvg.appendChild(g);
+        });
+
+        fit2DView(totalW);
+      }
+
+      function fit2DView(contentW) {
+        const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+        const minW = Math.max(contentW || 860, 760);
+        const h = 660;
+        const w = Math.max(minW, h * aspect);
+        // Shift slightly left on desktop so right-dock doesn't cover nodes
+        const rightOffset = (window.innerWidth >= 768 && state.dockOpen) ? 140 : 0;
+        planePanZoom.w = w;
+        planePanZoom.h = w / aspect;
+        planePanZoom.x = ((contentW || 860) - w) / 2 + rightOffset;
+        planePanZoom.y = 320 - planePanZoom.h / 2;
+        applyPlaneViewBox();
+      }
+
+      planeFitBtn.addEventListener('click', () => render2DTree());
+
+      // 2D Pan & Zoom interaction
+      plane2dContainer.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.plane-node')) return;
+        planePanZoom.dragging = true;
+        planePanZoom.startX = e.clientX;
+        planePanZoom.startY = e.clientY;
+        planePanZoom.moved = 0;
+        plane2dContainer.classList.add('dragging');
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!planePanZoom.dragging || state.viewMode !== '2d') return;
+        const dx = e.clientX - planePanZoom.startX;
+        const dy = e.clientY - planePanZoom.startY;
+        planePanZoom.startX = e.clientX;
+        planePanZoom.startY = e.clientY;
+        planePanZoom.moved += Math.abs(dx) + Math.abs(dy);
+        const scaleX = planePanZoom.w / Math.max(window.innerWidth, 1);
+        const scaleY = planePanZoom.h / Math.max(window.innerHeight, 1);
+        planePanZoom.x -= dx * scaleX;
+        planePanZoom.y -= dy * scaleY;
+        applyPlaneViewBox();
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (planePanZoom.dragging) {
+          planePanZoom.dragging = false;
+          plane2dContainer.classList.remove('dragging');
+        }
+      });
+
+      plane2dContainer.addEventListener('wheel', (e) => {
+        if (state.viewMode !== '2d') return;
+        e.preventDefault();
+        const factor = e.deltaY > 0 ? 1.1 : 0.91;
+        const rect = plane2dSvg.getBoundingClientRect();
+        const mx = (e.clientX - rect.left) / Math.max(rect.width, 1);
+        const my = (e.clientY - rect.top) / Math.max(rect.height, 1);
+        const newW = Math.max(380, Math.min(2800, planePanZoom.w * factor));
+        const newH = Math.max(240, Math.min(2000, planePanZoom.h * factor));
+        planePanZoom.x += (planePanZoom.w - newW) * mx;
+        planePanZoom.y += (planePanZoom.h - newH) * my;
+        planePanZoom.w = newW;
+        planePanZoom.h = newH;
+        applyPlaneViewBox();
+      }, { passive: false });
+
+      renderCompareUI();
+
       function refreshOverlayLabels() {
         nodeObjects.forEach(obj => {
           if (!state.showLabels || !obj.labelVisible || !obj.group.visible) {
